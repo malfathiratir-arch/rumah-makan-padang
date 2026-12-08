@@ -1,0 +1,35 @@
+services:
+  - type: web
+    name: kapau99
+    runtime: docker
+    plan: free
+    region: singapore
+    healthCheckPath: /up
+    envVars:
+      - key: APP_NAME
+        value: "KAPAU 99"
+      - key: APP_ENV
+        value: production
+      - key: APP_DEBUG
+        value: "false"
+      - key: APP_KEY
+        generateValue: true
+      - key: APP_TIMEZONE
+        value: Asia/Jakarta
+      - key: APP_LOCALE
+        value: id
+      - key: APP_FALLBACK_LOCALE
+        value: id
+      - key: LOG_CHANNEL
+        value: stderr
+      - key: SESSION_DRIVER
+        value: database
+      - key: CACHE_STORE
+        value: database
+      - key: QUEUE_CONNECTION
+        value: sync
+      # Default instan pakai SQLite agar langsung online.
+      # Untuk database permanen 24/7 gratis, ganti DB_CONNECTION=pgsql dan isi DATABASE_URL dari Neon.tech
+      # (atau DB_CONNECTION=mysql + DB_HOST/PORT/DATABASE/USERNAME/PASSWORD dari TiDB Cloud).
+      - key: DB_CONNECTION
+        value: sqlite
