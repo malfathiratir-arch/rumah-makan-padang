@@ -29,12 +29,12 @@ class HomeController extends Controller
             [
                 'quote' => 'Rendangnya mengingatkan saya pada masakan nenek di Agam. Tidak manis, bumbu dedaknya hitam kering, dan berminyak wangi dari santan asli.',
                 'author' => 'Budi Santoso',
-                'context' => 'Arsitek · Kebayoran Baru',
+                'context' => 'Arsitek · Bogor',
             ],
             [
                 'quote' => 'Gulai tambusu dan dendeng batokoknya konsisten setiap kali kami menjamu klien dari luar kota. Ruangnya tenang, pelayanannya tidak tergesa.',
                 'author' => 'Nadia Larasati',
-                'context' => 'Managing Partner · Sudirman',
+                'context' => 'Tamu Akhir Pekan · Puncak',
             ],
             [
                 'quote' => 'Teh taluanya berbusa halus tanpa amis, diseruput setelah gulai kepala ikan. Tempat Padang yang jarang memperlakukan resep tradisional seserius ini.',

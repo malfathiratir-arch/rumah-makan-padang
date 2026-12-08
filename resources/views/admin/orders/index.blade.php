@@ -1,18 +1,19 @@
 <x-layouts.admin title="Kelola Pesanan">
-    <div class="flex flex-wrap items-center gap-2">
+    <!-- Tab Status Bergaris Bawah Editorial -->
+    <div class="border-b border-garis flex flex-wrap items-center gap-x-7 gap-y-2">
         <a
             href="{{ route('admin.orders.index') }}"
-            class="px-4 py-2 rounded-lg border text-xs uppercase tracking-[0.18em] transition-colors {{ ! request()->filled('status') ? 'bg-marun border-marun text-gading' : 'bg-white border-garis text-kopi-muted hover:border-champagne' }}"
+            class="pb-3.5 text-[11px] uppercase tracking-[0.2em] border-b-2 transition-colors {{ ! request()->filled('status') ? 'border-marun text-kopi font-medium' : 'border-transparent text-kopi-dim hover:text-kopi' }}"
         >
             Semua
         </a>
         @foreach(\App\Models\Order::STATUSES as $code => $label)
             <a
                 href="{{ route('admin.orders.index', ['status' => $code]) }}"
-                class="px-4 py-2 rounded-lg border text-xs uppercase tracking-[0.18em] transition-colors {{ request('status') === $code ? 'bg-marun border-marun text-gading' : 'bg-white border-garis text-kopi-muted hover:border-champagne' }}"
+                class="pb-3.5 text-[11px] uppercase tracking-[0.2em] border-b-2 transition-colors {{ request('status') === $code ? 'border-marun text-kopi font-medium' : 'border-transparent text-kopi-dim hover:text-kopi' }}"
             >
                 {{ $label }}
-                <span class="tabular-nums ml-1 {{ request('status') === $code ? 'text-gading/80' : 'text-champagne-dark' }}">({{ $statusCounts[$code] ?? 0 }})</span>
+                <span class="tabular-nums ml-1 {{ request('status') === $code ? 'text-marun' : 'text-kopi-dim' }}">({{ $statusCounts[$code] ?? 0 }})</span>
             </a>
         @endforeach
     </div>
@@ -21,30 +22,30 @@
         @if(request()->filled('status'))
             <input type="hidden" name="status" value="{{ request('status') }}">
         @endif
-        <input type="search" name="q" value="{{ request('q') }}" placeholder="Cari nomor pesanan, nama, atau WhatsApp..." class="input-editorial max-w-sm py-2.5 text-sm">
-        <button type="submit" class="btn-outline py-2.5 px-4 text-xs cursor-pointer">Cari</button>
+        <input type="search" name="q" value="{{ request('q') }}" placeholder="Cari nomor pesanan, nama, atau WhatsApp..." class="input-editorial max-w-sm py-2 text-sm">
+        <button type="submit" class="btn-outline py-2 px-5 text-xs cursor-pointer">Cari</button>
         @if(request()->filled('q'))
-            <a href="{{ route('admin.orders.index', request()->only('status')) }}" class="text-xs text-kopi-dim hover:text-marun">Reset</a>
+            <a href="{{ route('admin.orders.index', request()->only('status')) }}" class="text-xs uppercase tracking-[0.16em] text-kopi-dim hover:text-marun ml-1">Reset</a>
         @endif
     </form>
 
-    <div class="card-luxury overflow-x-auto">
+    <div class="panel-editorial overflow-x-auto">
         <table class="w-full text-left text-sm">
-            <thead class="border-b border-garis bg-gading text-[11px] uppercase tracking-[0.2em] text-kopi-dim">
+            <thead class="border-b border-garis bg-gading/80 text-[10px] uppercase tracking-[0.22em] text-kopi-dim">
                 <tr>
-                    <th class="px-5 py-3.5">Nomor &amp; Waktu</th>
-                    <th class="px-5 py-3.5">Pemesan</th>
-                    <th class="px-5 py-3.5">Layanan</th>
-                    <th class="px-5 py-3.5">Total</th>
-                    <th class="px-5 py-3.5">Status</th>
-                    <th class="px-5 py-3.5 text-right">Rincian</th>
+                    <th class="px-5 py-3.5 font-medium">Nomor &amp; Waktu</th>
+                    <th class="px-5 py-3.5 font-medium">Pemesan</th>
+                    <th class="px-5 py-3.5 font-medium">Layanan</th>
+                    <th class="px-5 py-3.5 font-medium">Total</th>
+                    <th class="px-5 py-3.5 font-medium">Status</th>
+                    <th class="px-5 py-3.5 font-medium text-right">Rincian</th>
                 </tr>
             </thead>
             <tbody class="divide-y divide-garis">
                 @forelse($orders as $order)
-                    <tr class="hover:bg-gading/70 transition-colors">
+                    <tr class="hover:bg-gading/60 transition-colors">
                         <td class="px-5 py-4 whitespace-nowrap">
-                            <a href="{{ route('admin.orders.show', $order) }}" class="font-semibold text-marun hover:underline tabular-nums">{{ $order->order_number }}</a>
+                            <a href="{{ route('admin.orders.show', $order) }}" class="font-medium text-marun hover:underline tabular-nums">{{ $order->order_number }}</a>
                             <p class="text-xs text-kopi-dim tabular-nums mt-0.5">{{ $order->created_at->format('d M Y, H:i') }} WIB</p>
                         </td>
                         <td class="px-5 py-4">
@@ -56,14 +57,14 @@
                             <p class="text-xs text-kopi-dim mt-0.5">{{ $order->pickup_time }}</p>
                         </td>
                         <td class="px-5 py-4 whitespace-nowrap">
-                            <p class="text-kopi font-semibold tabular-nums">{{ $order->formatted_total }}</p>
-                            <p class="text-xs text-kopi-dim tabular-nums">{{ $order->total_portions }} porsi</p>
+                            <p class="text-kopi font-medium tabular-nums">{{ $order->formatted_total }}</p>
+                            <p class="text-xs text-kopi-dim tabular-nums mt-0.5">{{ $order->total_portions }} porsi</p>
                         </td>
                         <td class="px-5 py-4">
                             <form method="POST" action="{{ route('admin.orders.status', $order) }}">
                                 @csrf
                                 @method('PATCH')
-                                <select name="status" onchange="this.form.submit()" aria-label="Ubah status pesanan {{ $order->order_number }}" class="bg-gading border border-garis focus:border-champagne rounded-md text-xs text-kopi px-2.5 py-1.5">
+                                <select name="status" onchange="this.form.submit()" aria-label="Ubah status pesanan {{ $order->order_number }}" class="bg-gading border border-garis focus:border-kopi text-xs text-kopi px-3 py-1.5">
                                     @foreach(\App\Models\Order::STATUSES as $code => $label)
                                         <option value="{{ $code }}" @selected($order->status === $code)>{{ $label }}</option>
                                     @endforeach
@@ -71,7 +72,7 @@
                             </form>
                         </td>
                         <td class="px-5 py-4 text-right whitespace-nowrap">
-                            <a href="{{ route('admin.orders.show', $order) }}" class="text-xs uppercase tracking-[0.16em] text-marun font-medium hover:underline">Detail &rarr;</a>
+                            <a href="{{ route('admin.orders.show', $order) }}" class="text-xs text-kopi underline underline-offset-4 decoration-champagne hover:text-marun">Rincian &rarr;</a>
                         </td>
                     </tr>
                 @empty

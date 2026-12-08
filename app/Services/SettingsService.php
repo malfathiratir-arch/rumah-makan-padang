@@ -18,11 +18,11 @@ class SettingsService
         'opening_time' => '10:00',
         'closing_time' => '22:00',
         'opening_days' => 'Setiap Hari, Senin – Minggu',
-        'whatsapp_number' => '6281299009999',
-        'phone_display' => '021-7279-0099',
-        'address' => 'Jl. Wijaya IX No. 19, Kebayoran Baru, Jakarta Selatan 12160',
-        'maps_embed_url' => 'https://www.openstreetmap.org/export/embed.html?bbox=106.7985%2C-6.2528%2C106.8095%2C-6.2452&layer=mapnik&marker=-6.2490%2C106.8040',
-        'maps_link_url' => 'https://www.google.com/maps/search/?api=1&query=Jl.+Wijaya+IX+Kebayoran+Baru+Jakarta+Selatan',
+        'whatsapp_number' => '6285211527903',
+        'phone_display' => '0852 1152 7903',
+        'address' => 'Jl. Raya Puncak - Cianjur KM 79, Leuwimalang, Kec. Cisarua, Kabupaten Bogor, Jawa Barat 16750',
+        'maps_embed_url' => 'https://maps.google.com/maps?q=Rm+Kapau+99+(Masakan+Padang),+Jl.+Raya+Puncak+-+Cianjur+No.km+79,+Leuwimalang,+Kec.+Cisarua,+Kabupaten+Bogor&hl=id&z=16&output=embed',
+        'maps_link_url' => 'https://www.google.com/maps/place/rumah+makan+kapau+99/data=!4m2!3m1!1s0x2e69b63269c77177:0x43f40a5324f7a3a5',
     ];
 
     public function all(): array
@@ -103,8 +103,8 @@ class SettingsService
 
     public function whatsappNumber(): string
     {
-        $raw = (string) $this->get('whatsapp_number', '6281299009999');
-        $digits = preg_replace('/\D+/', '', $raw) ?: '6281299009999';
+        $raw = (string) $this->get('whatsapp_number', '6285211527903');
+        $digits = preg_replace('/\D+/', '', $raw) ?: '6285211527903';
 
         if (str_starts_with($digits, '0')) {
             return '62'.substr($digits, 1);
