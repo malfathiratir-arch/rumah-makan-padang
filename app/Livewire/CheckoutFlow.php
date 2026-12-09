@@ -2,10 +2,12 @@
 
 namespace App\Livewire;
 
+use App\Http\Controllers\Auth\GoogleAuthController;
 use App\Models\MenuItem;
 use App\Models\Order;
 use App\Services\CartService;
 use App\Services\OrderService;
+use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\On;
 use Livewire\Component;
 
@@ -29,6 +31,20 @@ class CheckoutFlow extends Component
 
     public function mount(): void
     {
+        $cart = app(CartService::class);
+        $summary = $cart->summary();
+        $preferred = $cart->getOrderType();
+
+        if ($preferred === Order::TYPE_DELIVERY && ! $summary['is_delivery_eligible']) {
+            $this->order_type = Order::TYPE_PICKUP;
+        } else {
+            $this->order_type = $preferred;
+        }
+
+        if (Auth::check()) {
+            $this->customer_name = (string) Auth::user()->name;
+        }
+
         $this->custom_pickup_time = now()->addHour()->format('Y-m-d\TH:i');
     }
 
@@ -39,6 +55,7 @@ class CheckoutFlow extends Component
 
         if ($this->order_type === Order::TYPE_DELIVERY && ! $summary['is_delivery_eligible']) {
             $this->order_type = Order::TYPE_PICKUP;
+            app(CartService::class)->setOrderType(Order::TYPE_PICKUP);
             $this->dispatch('notify', message: 'Opsi Antar dinonaktifkan karena pesanan di bawah batas pesanan besar.');
         }
     }
@@ -59,6 +76,7 @@ class CheckoutFlow extends Component
 
         if (in_array($type, [Order::TYPE_PICKUP, Order::TYPE_DINE_IN, Order::TYPE_DELIVERY], true)) {
             $this->order_type = $type;
+            app(CartService::class)->setOrderType($type);
             $this->resetErrorBag('order_type');
         }
     }
@@ -104,12 +122,20 @@ class CheckoutFlow extends Component
         $summary = $cart->summary();
         if ($this->order_type === Order::TYPE_DELIVERY && ! $summary['is_delivery_eligible']) {
             $this->order_type = Order::TYPE_PICKUP;
+            $cart->setOrderType(Order::TYPE_PICKUP);
         }
         $this->dispatch('cart-updated', totalPortions: $summary['total_portions']);
     }
 
     public function submitOrder(): void
     {
+        if (! Auth::check()) {
+            $this->addError('auth', 'Silakan masuk menggunakan akun Google terlebih dahulu sebelum membuat pesanan.');
+            $this->dispatch('notify', message: 'Masuk dengan Google terlebih dahulu untuk memesan.');
+
+            return;
+        }
+
         $pickupTimeText = match ($this->pickup_preset) {
             'secepatnya' => 'Secepatnya (± 30 menit · Hari ini)',
             'siang' => 'Makan Siang (12:00 – 13:00 WIB · Hari ini)',
@@ -138,6 +164,7 @@ class CheckoutFlow extends Component
         ]);
 
         $order = app(OrderService::class)->createFromCart([
+            'user_id' => Auth::id(),
             'order_type' => $this->order_type,
             'customer_name' => $this->customer_name,
             'whatsapp_number' => $this->whatsapp_number,
@@ -155,11 +182,11 @@ class CheckoutFlow extends Component
     {
         $this->reset([
             'completedOrderId',
-            'customer_name',
             'whatsapp_number',
             'delivery_address',
             'notes',
         ]);
+        $this->customer_name = Auth::check() ? (string) Auth::user()->name : '';
         $this->order_type = Order::TYPE_PICKUP;
         $this->pickup_preset = 'secepatnya';
     }
@@ -180,11 +207,21 @@ class CheckoutFlow extends Component
             ->whereIn('slug', ['nasi-putih-beras-solok', 'sambal-lado-mudo', 'kerupuk-jangek-kuah', 'teh-talua-asli-minang'])
             ->get();
 
+        $recentUserOrders = Auth::check()
+            ? Order::query()
+                ->where('user_id', Auth::id())
+                ->latest()
+                ->take(3)
+                ->get()
+            : collect();
+
         return view('livewire.checkout-flow', [
             'summary' => $summary,
             'completedOrder' => $completedOrder,
             'whatsAppUrl' => $whatsAppUrl,
             'quickComplements' => $quickComplements,
+            'recentUserOrders' => $recentUserOrders,
+            'googleConfigured' => GoogleAuthController::isConfigured(),
         ]);
     }
 }

@@ -3,11 +3,14 @@
 namespace App\Services;
 
 use App\Models\MenuItem;
+use App\Models\Order;
 use Illuminate\Support\Collection;
 
 class CartService
 {
     private const SESSION_KEY = 'kapau99_cart';
+
+    private const ORDER_TYPE_KEY = 'kapau99_order_type';
 
     public function __construct(
         private readonly SettingsService $settings
@@ -41,7 +44,11 @@ class CartService
             }
 
             $qty = max(1, min(200, (int) ($entry['quantity'] ?? 1)));
-            $validCart[$menu->id] = ['quantity' => $qty];
+            $note = trim((string) ($entry['note'] ?? ''));
+            $validCart[$menu->id] = [
+                'quantity' => $qty,
+                'note' => $note !== '' ? mb_substr($note, 0, 140) : '',
+            ];
 
             $hydrated->push([
                 'id' => $menu->id,
@@ -52,6 +59,7 @@ class CartService
                 'formatted_price' => $menu->formatted_price,
                 'image_url' => $menu->image_url,
                 'quantity' => $qty,
+                'note' => $validCart[$menu->id]['note'],
                 'subtotal' => $menu->price * $qty,
                 'formatted_subtotal' => 'Rp'.number_format($menu->price * $qty, 0, ',', '.'),
             ]);
@@ -64,7 +72,7 @@ class CartService
         return $hydrated;
     }
 
-    public function add(int $menuItemId, int $quantity = 1): bool
+    public function add(int $menuItemId, int $quantity = 1, ?string $note = null): bool
     {
         $menu = MenuItem::query()->available()->find($menuItemId);
         if (! $menu) {
@@ -73,9 +81,36 @@ class CartService
 
         $cart = session()->get(self::SESSION_KEY, []);
         $current = (int) ($cart[$menuItemId]['quantity'] ?? 0);
+        $existingNote = trim((string) ($cart[$menuItemId]['note'] ?? ''));
+        $cleanNote = $note !== null ? mb_substr(trim($note), 0, 140) : $existingNote;
+
         $cart[$menuItemId] = [
             'quantity' => min(200, max(1, $current + $quantity)),
+            'note' => $cleanNote,
         ];
+
+        session()->put(self::SESSION_KEY, $cart);
+
+        return true;
+    }
+
+    public function setItem(int $menuItemId, int $quantity, ?string $note = null): bool
+    {
+        $menu = MenuItem::query()->available()->find($menuItemId);
+        if (! $menu) {
+            return false;
+        }
+
+        $cart = session()->get(self::SESSION_KEY, []);
+
+        if ($quantity <= 0) {
+            unset($cart[$menuItemId]);
+        } else {
+            $cart[$menuItemId] = [
+                'quantity' => min(200, $quantity),
+                'note' => $note !== null ? mb_substr(trim($note), 0, 140) : trim((string) ($cart[$menuItemId]['note'] ?? '')),
+            ];
+        }
 
         session()->put(self::SESSION_KEY, $cart);
 
@@ -105,6 +140,22 @@ class CartService
     public function clear(): void
     {
         session()->forget(self::SESSION_KEY);
+    }
+
+    public function getOrderType(): string
+    {
+        $saved = (string) session()->get(self::ORDER_TYPE_KEY, Order::TYPE_PICKUP);
+
+        return in_array($saved, [Order::TYPE_PICKUP, Order::TYPE_DINE_IN, Order::TYPE_DELIVERY], true)
+            ? $saved
+            : Order::TYPE_PICKUP;
+    }
+
+    public function setOrderType(string $type): void
+    {
+        if (in_array($type, [Order::TYPE_PICKUP, Order::TYPE_DINE_IN, Order::TYPE_DELIVERY], true)) {
+            session()->put(self::ORDER_TYPE_KEY, $type);
+        }
     }
 
     public function summary(): array

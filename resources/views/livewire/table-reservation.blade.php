@@ -69,16 +69,28 @@
                     <div class="md:col-span-4">
                         <label class="block text-[11px] uppercase tracking-[0.22em] text-kopi-dim mb-2">Jumlah Tamu</label>
                         <div class="flex items-center border border-[#D4C9B8] bg-kertas">
-                            <button type="button" wire:click="setGuestCount({{ max(1, $guestCount - 1) }})" class="w-12 h-12 text-lg text-kopi-muted hover:text-kopi cursor-pointer" aria-label="Kurangi jumlah tamu">−</button>
+                            <button
+                                type="button"
+                                wire:click="setGuestCount({{ max(1, $guestCount - 1) }})"
+                                @disabled($guestCount <= 1)
+                                class="w-12 h-12 text-lg text-kopi-muted hover:text-kopi disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer"
+                                aria-label="Kurangi jumlah tamu"
+                            >−</button>
                             <div class="flex-1 text-center text-sm text-kopi tabular-nums">
                                 <span class="font-serif text-2xl mr-1">{{ $guestCount }}</span> orang
                             </div>
-                            <button type="button" wire:click="setGuestCount({{ min(max(6, $availability['max_capacity']), $guestCount + 1) }})" class="w-12 h-12 text-lg text-kopi-muted hover:text-kopi cursor-pointer" aria-label="Tambah jumlah tamu">+</button>
+                            <button
+                                type="button"
+                                wire:click="setGuestCount({{ min(max(1, $availability['max_capacity']), $guestCount + 1) }})"
+                                @disabled($guestCount >= max(1, $availability['max_capacity']))
+                                class="w-12 h-12 text-lg text-kopi-muted hover:text-kopi disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer"
+                                aria-label="Tambah jumlah tamu"
+                            >+</button>
                         </div>
                     </div>
 
                     <div class="md:col-span-4 text-xs text-kopi-muted leading-relaxed md:pb-1">
-                        Durasi per sesi <span class="text-kopi">1,5 jam</span>. Kapasitas terbesar per meja <span class="text-kopi tabular-nums">{{ $availability['max_capacity'] }} tamu</span>.
+                        Durasi per sesi <span class="text-kopi">1,5 jam</span>. Setiap meja tersedia <span class="text-kopi tabular-nums">{{ $availability['max_capacity'] }} kursi</span> (maks. {{ $availability['max_capacity'] }} tamu per meja).
                     </div>
                 </div>
 
@@ -219,7 +231,7 @@
                                                         @elseif($tbl['state'] === 'too_small')
                                                             Maks. {{ $tbl['capacity'] }}
                                                         @else
-                                                            {{ $tbl['capacity'] }} Tamu
+                                                            {{ $tbl['capacity'] }} Kursi
                                                         @endif
                                                     </span>
                                                 </button>
@@ -266,7 +278,7 @@
                                 >
                                     <div>
                                         <span class="font-serif text-xl text-kopi">{{ $tbl['code'] }} — {{ $tbl['name'] }}</span>
-                                        <span class="block text-xs text-kopi-muted tabular-nums mt-0.5">Kapasitas {{ $tbl['capacity'] }} orang · {{ $tbl['zone'] }}</span>
+                                        <span class="block text-xs text-kopi-muted tabular-nums mt-0.5">{{ $tbl['capacity'] }} kursi · {{ $tbl['zone'] }}</span>
                                     </div>
                                     <span class="text-[10px] uppercase tracking-[0.18em] shrink-0 {{ $isChosen ? 'text-marun font-semibold' : ($tbl['selectable'] ? 'text-champagne-dark' : 'text-kopi-dim') }}">
                                         @if($tbl['state'] === 'booked') Terisi

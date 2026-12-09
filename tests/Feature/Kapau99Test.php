@@ -2,6 +2,8 @@
 
 namespace Tests\Feature;
 
+use App\Livewire\CheckoutFlow;
+use App\Livewire\MenuBrowser;
 use App\Models\DiningTable;
 use App\Models\MenuItem;
 use App\Models\Order;
@@ -14,7 +16,9 @@ use Database\Seeders\CategoryAndMenuSeeder;
 use Database\Seeders\SettingSeeder;
 use Database\Seeders\TableSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Validation\ValidationException;
+use Livewire\Livewire;
 use Tests\TestCase;
 
 class Kapau99Test extends TestCase
@@ -41,6 +45,16 @@ class Kapau99Test extends TestCase
         $this->get('/reservasi')->assertOk()->assertSee('Denah Ruang Makan');
     }
 
+    public function test_all_four_tables_have_four_seats_capacity(): void
+    {
+        $tables = DiningTable::query()->orderBy('code')->get();
+
+        $this->assertCount(4, $tables);
+        foreach ($tables as $table) {
+            $this->assertSame(4, $table->capacity, "Meja {$table->code} harus berkapasitas 4 kursi.");
+        }
+    }
+
     public function test_delivery_is_rejected_below_large_order_threshold(): void
     {
         $rendang = MenuItem::query()->where('slug', 'rendang-daging-kapau')->firstOrFail();
@@ -56,7 +70,7 @@ class Kapau99Test extends TestCase
             'customer_name' => 'Tamu Uji',
             'whatsapp_number' => '081234567890',
             'pickup_time' => '12:00 WIB',
-            'delivery_address' => 'Jl. Sudirman No. 10 Jakarta',
+            'delivery_address' => 'Jl. Raya Puncak KM 79, Cisarua, Bogor',
         ]);
     }
 
@@ -64,16 +78,16 @@ class Kapau99Test extends TestCase
     {
         $rendang = MenuItem::query()->where('slug', 'rendang-daging-kapau')->firstOrFail();
         $cart = app(CartService::class);
-        $cart->add($rendang->id, 20);
+        $cart->add($rendang->id, 20, 'Kuah dipisah');
 
         $this->assertTrue($cart->summary()['is_delivery_eligible']);
 
         $order = app(OrderService::class)->createFromCart([
             'order_type' => Order::TYPE_DELIVERY,
-            'customer_name' => 'Kantor Wijaya',
-            'whatsapp_number' => '081234567890',
+            'customer_name' => 'Villa Cisarua',
+            'whatsapp_number' => '085211527903',
             'pickup_time' => '12:00 WIB',
-            'delivery_address' => 'Jl. Wijaya II No. 88, Kebayoran Baru',
+            'delivery_address' => 'Jl. Raya Puncak KM 80, Leuwimalang, Cisarua',
             'notes' => 'Bungkus terpisah per kotak',
         ]);
 
@@ -82,28 +96,126 @@ class Kapau99Test extends TestCase
             'order_type' => Order::TYPE_DELIVERY,
             'total_portions' => 20,
         ]);
+        $this->assertStringContainsString('Kuah dipisah', (string) $order->notes);
+    }
+
+    public function test_checkout_requires_google_login_before_submitting_order(): void
+    {
+        $rendang = MenuItem::query()->where('slug', 'rendang-daging-kapau')->firstOrFail();
+        app(CartService::class)->add($rendang->id, 2);
+
+        // Tamu belum login wajib ditolak saat submitOrder
+        Livewire::test(CheckoutFlow::class)
+            ->set('customer_name', 'Tamu Tanpa Login')
+            ->set('whatsapp_number', '085211527903')
+            ->call('submitOrder')
+            ->assertHasErrors(['auth']);
+
+        $this->assertSame(0, Order::query()->count());
+
+        // Pelanggan login via akun Google berhasil membuat pesanan dan tercatat user_id-nya
+        $customer = User::query()->create([
+            'name' => 'Aulia Rahman',
+            'email' => 'aulia@example.com',
+            'google_id' => 'google-sub-12345',
+            'password' => 'secret-random-pass',
+            'is_admin' => false,
+        ]);
+
+        Livewire::actingAs($customer)
+            ->test(CheckoutFlow::class)
+            ->assertSet('customer_name', 'Aulia Rahman')
+            ->set('whatsapp_number', '085211527903')
+            ->call('submitOrder')
+            ->assertHasNoErrors();
+
+        $this->assertDatabaseHas('orders', [
+            'user_id' => $customer->id,
+            'customer_name' => 'Aulia Rahman',
+            'total_portions' => 2,
+        ]);
+    }
+
+    public function test_google_oauth_callback_logs_in_customer_and_preserves_cart(): void
+    {
+        config()->set('services.google.client_id', 'test-client-id');
+        config()->set('services.google.client_secret', 'test-client-secret');
+
+        Http::fake([
+            'https://oauth2.googleapis.com/token' => Http::response([
+                'access_token' => 'fake-access-token',
+                'token_type' => 'Bearer',
+            ], 200),
+            'https://openidconnect.googleapis.com/v1/userinfo' => Http::response([
+                'sub' => 'google-998877',
+                'email' => 'pelanggan@gmail.com',
+                'name' => 'Rina Kartika',
+                'picture' => 'https://example.com/avatar.jpg',
+            ], 200),
+        ]);
+
+        $rendang = MenuItem::query()->where('slug', 'rendang-daging-kapau')->firstOrFail();
+
+        $response = $this->withSession([
+            'kapau99_cart' => [$rendang->id => ['quantity' => 3, 'note' => 'Pedas sedang']],
+            'google_oauth_state' => 'state-token-xyz',
+            'google_auth_intended' => '/pesan',
+        ])->get('/auth/google/callback?state=state-token-xyz&code=auth-code-123');
+
+        $response->assertRedirect('/pesan');
+        $this->assertAuthenticated();
+        $this->assertFalse(auth()->user()->is_admin);
+        $this->assertSame('Rina Kartika', auth()->user()->name);
+        $this->assertSame(3, app(CartService::class)->summary()['total_portions']);
+
+        // Pelanggan Google tidak boleh masuk /admin dan /admin/login tidak boleh infinite redirect
+        $this->get('/admin')->assertRedirect('/admin/login');
+        $this->get('/admin/login')->assertOk();
+    }
+
+    public function test_grab_style_menu_browser_modal_and_quick_add(): void
+    {
+        $rendang = MenuItem::query()->where('slug', 'rendang-daging-kapau')->firstOrFail();
+
+        Livewire::test(MenuBrowser::class)
+            ->call('selectOrderType', Order::TYPE_DINE_IN)
+            ->assertSet('orderType', Order::TYPE_DINE_IN)
+            ->call('openItemModal', $rendang->id)
+            ->assertSet('modalItemId', $rendang->id)
+            ->call('incrementModalQty')
+            ->assertSet('modalQuantity', 2)
+            ->set('modalNote', 'Sambal hijau dipisah')
+            ->call('saveModalItem')
+            ->assertSet('modalItemId', null);
+
+        $summary = app(CartService::class)->summary();
+        $this->assertSame(2, $summary['total_portions']);
+        $this->assertSame('Sambal hijau dipisah', $summary['items']->first()['note']);
     }
 
     public function test_reservation_prevents_double_booking_and_suggests_nearest_slot(): void
     {
         $service = app(ReservationService::class);
         $tomorrow = now()->addDay()->toDateString();
-        $table6 = DiningTable::query()->where('capacity', 6)->firstOrFail();
+        $tables = DiningTable::query()->orderBy('code')->get();
 
-        $first = $service->createReservation([
-            'reservation_date' => $tomorrow,
-            'time_slot' => '19:00',
-            'guest_count' => 6,
-            'table_id' => $table6->id,
-            'customer_name' => 'Tamu Pertama',
-            'whatsapp_number' => '081111111111',
-        ]);
+        // Pesan seluruh 4 meja (masing-masing 4 kursi) pada slot 19:00 besok
+        foreach ($tables as $idx => $table) {
+            $rsv = $service->createReservation([
+                'reservation_date' => $tomorrow,
+                'time_slot' => '19:00',
+                'guest_count' => 4,
+                'table_id' => $table->id,
+                'customer_name' => 'Tamu '.$idx,
+                'whatsapp_number' => '08111111111'.$idx,
+            ]);
+            $this->assertNotEmpty($rsv->booking_code);
+        }
 
-        $this->assertNotEmpty($first->booking_code);
-
-        // Semua meja berkapasitas 6 penuh di slot 19:00 besok -> harus ada saran slot terdekat
-        $availability = $service->getAvailability($tomorrow, '19:00', 6);
+        // Semua 4 meja penuh di slot 19:00 besok -> harus muncul saran slot terdekat
+        $availability = $service->getAvailability($tomorrow, '19:00', 4);
         $this->assertTrue($availability['all_full']);
+        $this->assertSame(4, $availability['max_capacity']);
         $this->assertNotEmpty($availability['nearest_slots']);
 
         // Percobaan double booking meja & slot yang sama harus gagal
@@ -112,9 +224,9 @@ class Kapau99Test extends TestCase
         $service->createReservation([
             'reservation_date' => $tomorrow,
             'time_slot' => '19:00',
-            'guest_count' => 6,
-            'table_id' => $table6->id,
-            'customer_name' => 'Tamu Kedua',
+            'guest_count' => 4,
+            'table_id' => $tables->first()->id,
+            'customer_name' => 'Tamu Ganda',
             'whatsapp_number' => '082222222222',
         ]);
     }

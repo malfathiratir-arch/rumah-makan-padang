@@ -21,6 +21,10 @@
     --color-garis-kuat: #C5B9A5;
     --color-gelap: #1C1713;
     --color-gelap-deep: #15110E;
+    --color-grab: #00884E;
+    --color-grab-hover: #006E3F;
+    --color-grab-soft: #EBF7F1;
+    --color-grab-border: #BFE3D1;
 
     --font-serif: 'Cormorant Garamond', Georgia, 'Times New Roman', serif;
     --font-sans: 'Manrope', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
@@ -154,6 +158,30 @@
     .btn-ink:hover {
         background-color: #6A1B1B;
         border-color: #6A1B1B;
+    }
+
+    .btn-grab {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.5rem;
+        background-color: #00884E;
+        color: #FFFFFF;
+        border: 1px solid #00884E;
+        border-radius: 0.75rem;
+        padding: 0.85rem 1.5rem;
+        font-size: 0.875rem;
+        font-weight: 600;
+        transition: background-color 220ms ease, border-color 220ms ease, transform 150ms ease;
+    }
+
+    .btn-grab:hover {
+        background-color: #006E3F;
+        border-color: #006E3F;
+    }
+
+    .btn-grab:active {
+        transform: scale(0.99);
     }
 
     .btn-outline {

@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Order;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -35,15 +36,26 @@ class OrderService
             ]);
         }
 
-        $order = DB::transaction(function () use ($data, $summary, $orderType): Order {
+        $itemNotes = $summary['items']
+            ->filter(fn (array $item) => ! empty($item['note']))
+            ->map(fn (array $item) => $item['name'].': '.$item['note'])
+            ->values()
+            ->all();
+
+        $generalNotes = isset($data['notes']) ? trim((string) $data['notes']) : '';
+        $combinedNotes = collect(array_merge($itemNotes, $generalNotes !== '' ? [$generalNotes] : []))
+            ->implode(' | ');
+
+        $order = DB::transaction(function () use ($data, $summary, $orderType, $combinedNotes): Order {
             $order = Order::query()->create([
+                'user_id' => $data['user_id'] ?? Auth::id(),
                 'order_number' => $this->generateOrderNumber(),
                 'order_type' => $orderType,
                 'customer_name' => trim($data['customer_name']),
                 'whatsapp_number' => trim($data['whatsapp_number']),
                 'pickup_time' => trim($data['pickup_time']),
                 'delivery_address' => $orderType === Order::TYPE_DELIVERY ? trim((string) ($data['delivery_address'] ?? '')) : null,
-                'notes' => isset($data['notes']) && trim((string) $data['notes']) !== '' ? trim((string) $data['notes']) : null,
+                'notes' => $combinedNotes !== '' ? $combinedNotes : null,
                 'total_portions' => $summary['total_portions'],
                 'total_amount' => $summary['total_amount'],
                 'status' => Order::STATUS_NEW,

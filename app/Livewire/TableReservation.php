@@ -2,8 +2,10 @@
 
 namespace App\Livewire;
 
+use App\Models\DiningTable;
 use App\Models\Reservation;
 use App\Services\ReservationService;
+use Illuminate\Support\Facades\Auth;
 use Livewire\Component;
 
 class TableReservation extends Component
@@ -37,6 +39,10 @@ class TableReservation extends Component
             $this->reservationDate = now()->addDay()->toDateString();
             $this->timeSlot = $service->getDefaultSlotForDate($this->reservationDate);
         }
+
+        if (Auth::check() && $this->customer_name === '') {
+            $this->customer_name = (string) Auth::user()->name;
+        }
     }
 
     public function updatedReservationDate(): void
@@ -63,7 +69,8 @@ class TableReservation extends Component
 
     public function setGuestCount(int $count): void
     {
-        $this->guestCount = max(1, min(20, $count));
+        $maxCap = max(1, (int) (DiningTable::query()->active()->max('capacity') ?: 4));
+        $this->guestCount = max(1, min($maxCap, $count));
         $this->selectedTableId = null;
         $this->resetErrorBag('selectedTableId');
         $this->syncFloor3D();
