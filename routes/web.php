@@ -27,12 +27,13 @@ Route::get('/masuk', [CustomerAuthController::class, 'show'])->name('customer.lo
 Route::post('/masuk', [CustomerAuthController::class, 'login'])->name('customer.login.submit');
 Route::post('/daftar', [CustomerAuthController::class, 'register'])->name('customer.register');
 
-Route::middleware('auth')->group(function (): void {
-    Route::get('/verifikasi-email', [CustomerAuthController::class, 'showVerify'])->name('customer.verify.show');
-    Route::post('/verifikasi-email', [CustomerAuthController::class, 'verifyCode'])->name('customer.verify.submit');
-    Route::post('/verifikasi-email/kirim-ulang', [CustomerAuthController::class, 'resendCode'])->name('customer.verify.resend');
-    Route::post('/logout', [GoogleAuthController::class, 'logout'])->name('customer.logout');
-});
+// Verifikasi 2 langkah sebelum akun benar-benar dibuat & login (tidak membutuhkan auth)
+Route::get('/verifikasi-email', [CustomerAuthController::class, 'showVerify'])->name('customer.verify.show');
+Route::post('/verifikasi-email', [CustomerAuthController::class, 'verifyCode'])->name('customer.verify.submit');
+Route::post('/verifikasi-email/kirim-ulang', [CustomerAuthController::class, 'resendCode'])->name('customer.verify.resend');
+Route::post('/verifikasi-email/batal', [CustomerAuthController::class, 'cancelVerify'])->name('customer.verify.cancel');
+
+Route::post('/logout', [GoogleAuthController::class, 'logout'])->middleware('auth')->name('customer.logout');
 
 Route::get('/lupa-sandi', [PasswordResetOtpController::class, 'showForgotForm'])->name('password.forgot');
 Route::post('/lupa-sandi', [PasswordResetOtpController::class, 'sendResetCode'])->name('password.send-otp');

@@ -33,6 +33,13 @@ class Kapau99Test extends TestCase
     {
         parent::setUp();
 
+        // Isolasi tes agar tidak memakai kredensial Mailjet/Brevo/GAS asli dari .env lokal
+        config()->set('services.mailjet.api_key', null);
+        config()->set('services.mailjet.secret_key', null);
+        config()->set('services.gas_mail.url', null);
+        config()->set('services.gas_mail.secret', null);
+        config()->set('services.brevo.api_key', null);
+
         $this->seed([
             AdminUserSeeder::class,
             SettingSeeder::class,
@@ -66,13 +73,13 @@ class Kapau99Test extends TestCase
             'redirect' => '/pesan',
         ]);
 
-        // Langkah 1 -> diarahkan ke Langkah 2 (/verifikasi-email)
+        // Langkah 1 -> diarahkan ke Langkah 2 (/verifikasi-email), TETAPI akun BELUM dibuat & BELUM login!
         $response->assertRedirect('/verifikasi-email');
-        $this->assertAuthenticated();
-        $this->assertNull(auth()->user()->email_verified_at);
+        $this->assertGuest();
+        $this->assertDatabaseMissing('users', ['email' => 'fajar@gmail.com']);
 
-        // Sebelum memasukkan OTP Gmail, /pesan tetap terkunci ke /verifikasi-email
-        $this->get('/pesan')->assertRedirect('/verifikasi-email');
+        // Jika coba langsung buka /pesan lewat URL sebelum verifikasi OTP -> tetap ditolak ke /masuk!
+        $this->get('/pesan')->assertRedirect('/masuk');
 
         // Ambil kode 6 digit dari email yang dikirim
         $capturedCode = null;
@@ -87,12 +94,17 @@ class Kapau99Test extends TestCase
         });
         $this->assertNotNull($capturedCode);
 
-        // Kode salah ditolak
+        // Kode salah ditolak -> akun tetap BELUM dibuat & tetap guest
         $this->post('/verifikasi-email', ['code' => '000000'])->assertSessionHasErrors(['code']);
+        $this->assertGuest();
+        $this->assertDatabaseMissing('users', ['email' => 'fajar@gmail.com']);
 
-        // Kode benar membuka akses /pesan dan keranjang tetap utuh
+        // Kode benar -> BARU akun dibuat, terverifikasi, otomatis login, keranjang utuh, dan diarahkan ke /pesan
         $this->post('/verifikasi-email', ['code' => $capturedCode])->assertRedirect('/pesan');
-        $this->assertNotNull(auth()->user()->fresh()->email_verified_at);
+        $this->assertAuthenticated();
+        $this->assertDatabaseHas('users', ['email' => 'fajar@gmail.com']);
+        $this->assertNotNull(auth()->user()->email_verified_at);
+        $this->assertTrue(Hash::check('rahasia123', auth()->user()->password));
         $this->assertSame(2, app(CartService::class)->summary()['total_portions']);
         $this->get('/pesan')->assertOk()->assertSee('Pemesanan Langsung');
     }

@@ -9,7 +9,7 @@
                 <div class="flex items-center justify-center gap-3 text-[11px] font-semibold">
                     <span class="inline-flex items-center gap-1.5 text-grab">
                         <span class="w-5 h-5 rounded-full bg-grab text-white inline-flex items-center justify-center text-[10px]">&#10003;</span>
-                        1. Daftar Akun
+                        1. Isi Data
                     </span>
                     <span class="w-8 h-px bg-grab"></span>
                     <span class="inline-flex items-center gap-1.5 text-kopi">
@@ -21,10 +21,10 @@
                 <div class="text-center space-y-2 border-b border-garis pb-5">
                     <p class="text-[11px] uppercase tracking-[0.22em] text-grab font-semibold">Langkah 2 dari 2</p>
                     <h1 class="font-serif text-3xl sm:text-4xl text-kopi leading-tight">
-                        Periksa Kotak Masuk Gmail Anda
+                        Periksa Gmail Anda
                     </h1>
                     <p class="text-xs sm:text-sm text-kopi-muted leading-relaxed">
-                        Kami telah mengirim kode verifikasi 6 digit ke <strong class="text-kopi">{{ $user->email }}</strong>. Masukkan kode tersebut di bawah ini untuk mengaktifkan akun dan melanjutkan pesanan.
+                        Kami mengirim kode verifikasi 6 digit ke <strong class="text-kopi">{{ $pendingEmail }}</strong>. Akun Anda <strong>baru akan dibuat &amp; aktif</strong> setelah kode dimasukkan di bawah ini.
                     </p>
                 </div>
 
@@ -40,13 +40,14 @@
                     </div>
                 @endif
 
-                @if(session('dev_otp_code') && app()->environment('local'))
-                    <div class="rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-xs text-amber-900">
-                        <strong>Mode Lokal (MAIL_MAILER=log):</strong> Kode OTP percobaan Anda adalah <strong class="font-mono text-sm tracking-widest">{{ session('dev_otp_code') }}</strong>. Untuk pengiriman sungguhan ke Gmail, isi SMTP Gmail di <code>.env</code>.
+                <!-- Panduan Penting Cek Folder Spam Gmail -->
+                @if($mailerLive)
+                    <div class="rounded-xl border border-amber-300/90 bg-amber-50/90 px-4 py-3 text-xs text-amber-950 leading-relaxed">
+                        <strong>Tidak ketemu di Kotak Masuk?</strong> Cek folder <strong>Spam</strong> atau <strong>Semua Email</strong> di Gmail Anda lalu cari <em>"KAPAU 99"</em> (pengiriman butuh 5–60 detik).
                     </div>
-                @elseif(! $mailerLive && ! app()->environment('local'))
-                    <div class="rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-xs text-amber-900 leading-relaxed">
-                        Pengiriman email otomatis ke Gmail sedang disiapkan oleh pengelola (SMTP Gmail). Anda tetap bisa menggunakan tombol <strong>Masuk dengan Google</strong> di halaman Masuk.
+                @elseif(session('dev_otp_code') && app()->environment('local'))
+                    <div class="rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-xs text-amber-900">
+                        <strong>Mode Lokal (MAIL_MAILER=log):</strong> Kode OTP percobaan Anda adalah <strong class="font-mono text-sm tracking-widest">{{ session('dev_otp_code') }}</strong>.
                     </div>
                 @endif
 
@@ -77,11 +78,11 @@
                     </div>
 
                     <button type="submit" class="btn-grab w-full cursor-pointer">
-                        Verifikasi &amp; Lanjut Pesan
+                        Verifikasi &amp; Buat Akun
                     </button>
                 </form>
 
-                <!-- Kirim Ulang Kode & Ganti Email -->
+                <!-- Kirim Ulang Kode & Batalkan Pendaftaran -->
                 <div class="pt-4 border-t border-garis flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
                     <form method="POST" action="{{ route('customer.verify.resend') }}">
                         @csrf
@@ -95,10 +96,10 @@
                         </button>
                     </form>
 
-                    <form method="POST" action="{{ route('customer.logout') }}">
+                    <form method="POST" action="{{ route('customer.verify.cancel') }}">
                         @csrf
                         <button type="submit" class="text-kopi-dim hover:text-marun cursor-pointer">
-                            Ganti email / Keluar
+                            Batal / Ganti email
                         </button>
                     </form>
                 </div>

@@ -40,13 +40,13 @@
                     </div>
                 @endif
 
-                @if(session('dev_otp_code') && app()->environment('local'))
+                @if($mailerLive)
+                    <div class="rounded-xl border border-amber-300/90 bg-amber-50/90 px-4 py-3 text-xs text-amber-950 leading-relaxed">
+                        <strong>Tidak ketemu di Kotak Masuk?</strong> Cek folder <strong>Spam</strong> atau <strong>Semua Email</strong> di Gmail Anda lalu cari <em>"KAPAU 99"</em> (pengiriman butuh 5–60 detik).
+                    </div>
+                @elseif(session('dev_otp_code') && app()->environment('local'))
                     <div class="rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-xs text-amber-900">
                         <strong>Mode Lokal (MAIL_MAILER=log):</strong> Kode reset percobaan Anda adalah <strong class="font-mono text-sm tracking-widest">{{ session('dev_otp_code') }}</strong>.
-                    </div>
-                @elseif(! $mailerLive && ! app()->environment('local'))
-                    <div class="rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-xs text-amber-900 leading-relaxed">
-                        Pengiriman email otomatis ke Gmail sedang disiapkan oleh pengelola (SMTP Gmail). Anda tetap bisa menggunakan tombol <strong>Masuk dengan Google</strong> di halaman Masuk.
                     </div>
                 @endif
 
