@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Mail\VerificationOtpMail;
 use App\Models\EmailOtp;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 
@@ -14,8 +15,19 @@ class EmailOtpService
 
     public const MAX_ATTEMPTS = 5;
 
+    public static function isBrevoConfigured(): bool
+    {
+        return filled(config('services.brevo.api_key'))
+            && filled(config('mail.from.address'))
+            && config('mail.from.address') !== 'hello@example.com';
+    }
+
     public static function isLiveMailerConfigured(): bool
     {
+        if (self::isBrevoConfigured()) {
+            return true;
+        }
+
         $driver = (string) config('mail.default', 'log');
 
         if (in_array($driver, ['log', 'array', ''], true)) {
@@ -90,8 +102,10 @@ class EmailOtpService
         $mailable = new VerificationOtpMail($recipientName, $code, $purpose, $expiresMinutes);
 
         try {
-            if (! $mailerLive && (string) config('mail.default') === 'smtp') {
-                // Hindari timeout SMTP jika MAIL_USERNAME / MAIL_PASSWORD belum diisi di server
+            if (self::isBrevoConfigured()) {
+                $this->sendViaBrevoApi($normalized, $recipientName, $code, $purpose, $expiresMinutes);
+            } elseif (! $mailerLive && (string) config('mail.default') === 'smtp') {
+                // Hindari timeout SMTP jika kredensial SMTP belum diisi
                 Mail::mailer('log')->to($normalized)->send($mailable);
             } else {
                 Mail::to($normalized)->send($mailable);
@@ -106,7 +120,7 @@ class EmailOtpService
             return [
                 'ok' => false,
                 'mailer_live' => $mailerLive,
-                'message' => 'Gagal mengirim kode ke Gmail Anda. Pastikan pengaturan SMTP Gmail server sudah aktif atau coba beberapa saat lagi.',
+                'message' => 'Gagal mengirim kode ke Gmail Anda. Periksa pengaturan email server atau coba beberapa saat lagi.',
             ];
         }
 
@@ -116,8 +130,56 @@ class EmailOtpService
             'dev_code' => (! $mailerLive && app()->environment('local')) ? $code : null,
             'message' => $mailerLive
                 ? "Kode verifikasi 6 digit telah dikirim ke {$normalized}. Periksa Kotak Masuk atau folder Spam Gmail Anda."
-                : "Kode verifikasi telah dibuat untuk {$normalized}. (Pengiriman SMTP Gmail belum diaktifkan di server.)",
+                : "Kode verifikasi telah dibuat untuk {$normalized}. (Pengiriman email otomatis belum diaktifkan di server.)",
         ];
+    }
+
+    private function sendViaBrevoApi(
+        string $toEmail,
+        string $recipientName,
+        string $code,
+        string $purpose,
+        int $expiresMinutes
+    ): void {
+        $subject = $purpose === EmailOtp::PURPOSE_RESET_PASSWORD
+            ? "Kode Reset Kata Sandi KAPAU 99: {$code}"
+            : "Kode Verifikasi Akun KAPAU 99: {$code}";
+
+        $html = view('emails.verification-otp', [
+            'recipientName' => $recipientName,
+            'code' => $code,
+            'purpose' => $purpose,
+            'expiresMinutes' => $expiresMinutes,
+        ])->render();
+
+        $http = Http::timeout(12)->withHeaders([
+            'api-key' => (string) config('services.brevo.api_key'),
+            'accept' => 'application/json',
+            'content-type' => 'application/json',
+        ]);
+
+        if (PHP_OS_FAMILY === 'Windows' && ini_get('curl.cainfo') === '' && is_file('C:\\laragon\\etc\\ssl\\cacert.pem')) {
+            $http = $http->withOptions(['verify' => 'C:\\laragon\\etc\\ssl\\cacert.pem']);
+        }
+
+        $response = $http->post('https://api.brevo.com/v3/smtp/email', [
+            'sender' => [
+                'name' => (string) config('mail.from.name', 'KAPAU 99'),
+                'email' => (string) config('mail.from.address'),
+            ],
+            'to' => [
+                [
+                    'email' => $toEmail,
+                    'name' => $recipientName,
+                ],
+            ],
+            'subject' => $subject,
+            'htmlContent' => $html,
+        ]);
+
+        if (! $response->successful()) {
+            throw new \RuntimeException('Brevo API error '.$response->status().': '.$response->body());
+        }
     }
 
     /**

@@ -145,6 +145,34 @@ class Kapau99Test extends TestCase
         $this->assertTrue(Hash::check('sandi-baru-456', $customer->fresh()->password));
     }
 
+    public function test_email_otp_sends_via_brevo_https_api_when_configured(): void
+    {
+        config()->set('services.brevo.api_key', 'xkeysib-test-key');
+        config()->set('mail.from.address', 'malfathiratir@gmail.com');
+        config()->set('mail.from.name', 'KAPAU 99');
+
+        Http::fake([
+            'https://api.brevo.com/v3/smtp/email' => Http::response(['messageId' => '<msg-123@brevo>'], 201),
+        ]);
+
+        $result = app(\App\Services\EmailOtpService::class)->issueAndSend(
+            'pembeli@gmail.com',
+            EmailOtp::PURPOSE_REGISTER,
+            'Pembeli Uji',
+            false
+        );
+
+        $this->assertTrue($result['ok']);
+        $this->assertTrue($result['mailer_live']);
+
+        Http::assertSent(function ($request) {
+            return $request->url() === 'https://api.brevo.com/v3/smtp/email'
+                && $request->header('api-key')[0] === 'xkeysib-test-key'
+                && $request['sender']['email'] === 'malfathiratir@gmail.com'
+                && $request['to'][0]['email'] === 'pembeli@gmail.com';
+        });
+    }
+
     public function test_all_four_tables_have_four_seats_capacity(): void
     {
         $tables = DiningTable::query()->orderBy('code')->get();
