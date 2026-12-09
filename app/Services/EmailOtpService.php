@@ -15,6 +15,20 @@ class EmailOtpService
 
     public const MAX_ATTEMPTS = 5;
 
+    public static function isMailjetConfigured(): bool
+    {
+        return filled(config('services.mailjet.api_key'))
+            && filled(config('services.mailjet.secret_key'))
+            && filled(config('mail.from.address'))
+            && config('mail.from.address') !== 'hello@example.com';
+    }
+
+    public static function isGasMailConfigured(): bool
+    {
+        return filled(config('services.gas_mail.url'))
+            && filled(config('services.gas_mail.secret'));
+    }
+
     public static function isBrevoConfigured(): bool
     {
         return filled(config('services.brevo.api_key'))
@@ -24,7 +38,7 @@ class EmailOtpService
 
     public static function isLiveMailerConfigured(): bool
     {
-        if (self::isBrevoConfigured()) {
+        if (self::isMailjetConfigured() || self::isGasMailConfigured() || self::isBrevoConfigured()) {
             return true;
         }
 
@@ -102,7 +116,11 @@ class EmailOtpService
         $mailable = new VerificationOtpMail($recipientName, $code, $purpose, $expiresMinutes);
 
         try {
-            if (self::isBrevoConfigured()) {
+            if (self::isMailjetConfigured()) {
+                $this->sendViaMailjetApi($normalized, $recipientName, $code, $purpose, $expiresMinutes);
+            } elseif (self::isGasMailConfigured()) {
+                $this->sendViaGasWebhook($normalized, $recipientName, $code, $purpose, $expiresMinutes);
+            } elseif (self::isBrevoConfigured()) {
                 $this->sendViaBrevoApi($normalized, $recipientName, $code, $purpose, $expiresMinutes);
             } elseif (! $mailerLive && (string) config('mail.default') === 'smtp') {
                 // Hindari timeout SMTP jika kredensial SMTP belum diisi
@@ -132,6 +150,108 @@ class EmailOtpService
                 ? "Kode verifikasi 6 digit telah dikirim ke {$normalized}. Periksa Kotak Masuk atau folder Spam Gmail Anda."
                 : "Kode verifikasi telah dibuat untuk {$normalized}. (Pengiriman email otomatis belum diaktifkan di server.)",
         ];
+    }
+
+    private function sendViaMailjetApi(
+        string $toEmail,
+        string $recipientName,
+        string $code,
+        string $purpose,
+        int $expiresMinutes
+    ): void {
+        $subject = $purpose === EmailOtp::PURPOSE_RESET_PASSWORD
+            ? "Kode Reset Kata Sandi KAPAU 99: {$code}"
+            : "Kode Verifikasi Akun KAPAU 99: {$code}";
+
+        $html = view('emails.verification-otp', [
+            'recipientName' => $recipientName,
+            'code' => $code,
+            'purpose' => $purpose,
+            'expiresMinutes' => $expiresMinutes,
+        ])->render();
+
+        $http = Http::timeout(15)
+            ->withBasicAuth(
+                (string) config('services.mailjet.api_key'),
+                (string) config('services.mailjet.secret_key')
+            )
+            ->acceptJson()
+            ->asJson();
+
+        if (PHP_OS_FAMILY === 'Windows' && ini_get('curl.cainfo') === '' && is_file('C:\\laragon\\etc\\ssl\\cacert.pem')) {
+            $http = $http->withOptions(['verify' => 'C:\\laragon\\etc\\ssl\\cacert.pem']);
+        }
+
+        $response = $http->post('https://api.mailjet.com/v3.1/send', [
+            'Messages' => [
+                [
+                    'From' => [
+                        'Email' => (string) config('mail.from.address'),
+                        'Name' => (string) config('mail.from.name', 'KAPAU 99'),
+                    ],
+                    'To' => [
+                        [
+                            'Email' => $toEmail,
+                            'Name' => $recipientName,
+                        ],
+                    ],
+                    'Subject' => $subject,
+                    'TextPart' => "Kode verifikasi KAPAU 99 Anda: {$code} (berlaku {$expiresMinutes} menit).",
+                    'HTMLPart' => $html,
+                ],
+            ],
+        ]);
+
+        if (! $response->successful()) {
+            throw new \RuntimeException('Mailjet API error '.$response->status().': '.mb_substr($response->body(), 0, 250));
+        }
+
+        $status = (string) ($response->json('Messages.0.Status') ?? '');
+        if ($status !== 'success') {
+            throw new \RuntimeException('Mailjet delivery rejected: '.mb_substr($response->body(), 0, 250));
+        }
+    }
+
+    private function sendViaGasWebhook(
+        string $toEmail,
+        string $recipientName,
+        string $code,
+        string $purpose,
+        int $expiresMinutes
+    ): void {
+        $subject = $purpose === EmailOtp::PURPOSE_RESET_PASSWORD
+            ? "Kode Reset Kata Sandi KAPAU 99: {$code}"
+            : "Kode Verifikasi Akun KAPAU 99: {$code}";
+
+        $html = view('emails.verification-otp', [
+            'recipientName' => $recipientName,
+            'code' => $code,
+            'purpose' => $purpose,
+            'expiresMinutes' => $expiresMinutes,
+        ])->render();
+
+        $http = Http::timeout(20)->acceptJson()->asJson();
+
+        if (PHP_OS_FAMILY === 'Windows' && ini_get('curl.cainfo') === '' && is_file('C:\\laragon\\etc\\ssl\\cacert.pem')) {
+            $http = $http->withOptions(['verify' => 'C:\\laragon\\etc\\ssl\\cacert.pem']);
+        }
+
+        $response = $http->post((string) config('services.gas_mail.url'), [
+            'secret' => (string) config('services.gas_mail.secret'),
+            'to' => $toEmail,
+            'subject' => $subject,
+            'html' => $html,
+            'from_name' => (string) config('mail.from.name', 'KAPAU 99'),
+        ]);
+
+        if (! $response->successful()) {
+            throw new \RuntimeException('GAS Mail Webhook HTTP error '.$response->status());
+        }
+
+        $json = $response->json();
+        if (! is_array($json) || ($json['ok'] ?? false) !== true) {
+            throw new \RuntimeException('GAS Mail Webhook rejected request: '.mb_substr($response->body(), 0, 200));
+        }
     }
 
     private function sendViaBrevoApi(

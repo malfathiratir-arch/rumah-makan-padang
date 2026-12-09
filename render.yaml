@@ -38,7 +38,15 @@ services:
         sync: false
       - key: GOOGLE_CLIENT_SECRET
         sync: false
-      # Pengiriman Email Verifikasi & Reset Sandi lewat Brevo HTTPS API (Port 443 — bekerja 100% di Render Free)
+      # Pengiriman Email Verifikasi & Reset Sandi (Mailjet HTTPS API v3.1 / Google Apps Script / Brevo — Port 443)
+      - key: MAILJET_API_KEY
+        sync: false
+      - key: MAILJET_SECRET_KEY
+        sync: false
+      - key: GAS_MAIL_WEBHOOK_URL
+        sync: false
+      - key: GAS_MAIL_WEBHOOK_SECRET
+        sync: false
       - key: BREVO_API_KEY
         sync: false
       - key: MAIL_FROM_ADDRESS

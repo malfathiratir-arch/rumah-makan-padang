@@ -173,6 +173,63 @@ class Kapau99Test extends TestCase
         });
     }
 
+    public function test_email_otp_sends_via_google_apps_script_webhook_when_configured(): void
+    {
+        config()->set('services.gas_mail.url', 'https://script.google.com/macros/s/test-deploy-id/exec');
+        config()->set('services.gas_mail.secret', 'k99-test-secret');
+
+        Http::fake([
+            'https://script.google.com/macros/s/test-deploy-id/exec' => Http::response(['ok' => true], 200),
+        ]);
+
+        $result = app(\App\Services\EmailOtpService::class)->issueAndSend(
+            'tamu@gmail.com',
+            EmailOtp::PURPOSE_RESET_PASSWORD,
+            'Tamu Kapau',
+            false
+        );
+
+        $this->assertTrue($result['ok']);
+        $this->assertTrue($result['mailer_live']);
+
+        Http::assertSent(function ($request) {
+            return $request->url() === 'https://script.google.com/macros/s/test-deploy-id/exec'
+                && $request['secret'] === 'k99-test-secret'
+                && $request['to'] === 'tamu@gmail.com'
+                && str_contains((string) $request['subject'], 'Kode Reset Kata Sandi KAPAU 99');
+        });
+    }
+
+    public function test_email_otp_sends_via_mailjet_api_v31_when_configured(): void
+    {
+        config()->set('services.mailjet.api_key', 'mj-pub-123');
+        config()->set('services.mailjet.secret_key', 'mj-sec-456');
+        config()->set('mail.from.address', 'malfathiratir@gmail.com');
+        config()->set('mail.from.name', 'KAPAU 99');
+
+        Http::fake([
+            'https://api.mailjet.com/v3.1/send' => Http::response([
+                'Messages' => [['Status' => 'success']],
+            ], 200),
+        ]);
+
+        $result = app(\App\Services\EmailOtpService::class)->issueAndSend(
+            'pelanggan@gmail.com',
+            EmailOtp::PURPOSE_REGISTER,
+            'Pelanggan Baru',
+            false
+        );
+
+        $this->assertTrue($result['ok']);
+        $this->assertTrue($result['mailer_live']);
+
+        Http::assertSent(function ($request) {
+            return $request->url() === 'https://api.mailjet.com/v3.1/send'
+                && $request['Messages'][0]['From']['Email'] === 'malfathiratir@gmail.com'
+                && $request['Messages'][0]['To'][0]['Email'] === 'pelanggan@gmail.com';
+        });
+    }
+
     public function test_all_four_tables_have_four_seats_capacity(): void
     {
         $tables = DiningTable::query()->orderBy('code')->get();

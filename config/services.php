@@ -45,4 +45,14 @@ return [
         'api_key' => env('BREVO_API_KEY'),
     ],
 
+    'gas_mail' => [
+        'url' => env('GAS_MAIL_WEBHOOK_URL'),
+        'secret' => env('GAS_MAIL_WEBHOOK_SECRET'),
+    ],
+
+    'mailjet' => [
+        'api_key' => env('MAILJET_API_KEY'),
+        'secret_key' => env('MAILJET_SECRET_KEY'),
+    ],
+
 ];
