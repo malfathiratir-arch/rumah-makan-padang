@@ -41,8 +41,30 @@ class Kapau99Test extends TestCase
     {
         $this->get('/')->assertOk()->assertSee('KAPAU 99');
         $this->get('/menu')->assertOk()->assertSee('Rendang Daging Kapau');
-        $this->get('/pesan')->assertOk()->assertSee('Pemesanan Langsung');
+        $this->get('/masuk')->assertOk()->assertSee('Lanjutkan dengan Google');
+        $this->get('/pesan')->assertRedirect('/masuk');
         $this->get('/reservasi')->assertOk()->assertSee('Denah Ruang Makan');
+    }
+
+    public function test_customer_register_at_masuk_preserves_cart_and_redirects_to_pesan(): void
+    {
+        $rendang = MenuItem::query()->where('slug', 'rendang-daging-kapau')->firstOrFail();
+
+        $response = $this->withSession([
+            'kapau99_cart' => [$rendang->id => ['quantity' => 2, 'note' => 'Kuah pisah']],
+        ])->post('/daftar', [
+            'name' => 'Fajar Nugroho',
+            'email' => 'fajar@example.com',
+            'password' => 'rahasia123',
+            'password_confirmation' => 'rahasia123',
+            'redirect' => '/pesan',
+        ]);
+
+        $response->assertRedirect('/pesan');
+        $this->assertAuthenticated();
+        $this->assertFalse(auth()->user()->is_admin);
+        $this->assertSame(2, app(CartService::class)->summary()['total_portions']);
+        $this->get('/pesan')->assertOk()->assertSee('Pemesanan Langsung');
     }
 
     public function test_all_four_tables_have_four_seats_capacity(): void

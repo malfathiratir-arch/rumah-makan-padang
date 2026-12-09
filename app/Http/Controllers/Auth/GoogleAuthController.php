@@ -25,9 +25,9 @@ class GoogleAuthController extends Controller
         $request->session()->put('google_auth_intended', $intended);
 
         if (! self::isConfigured()) {
-            return redirect($intended)->with(
+            return redirect()->route('customer.login', ['redirect' => $intended])->with(
                 'auth_error',
-                'Login Google belum dikonfigurasi di server. Pengelola perlu mengisi GOOGLE_CLIENT_ID dan GOOGLE_CLIENT_SECRET terlebih dahulu.'
+                'Login Google belum dikonfigurasi di server. Silakan masuk atau daftar menggunakan email di bawah ini.'
             );
         }
 
@@ -53,22 +53,27 @@ class GoogleAuthController extends Controller
         $expectedState = (string) $request->session()->pull('google_oauth_state', '');
 
         if ($request->filled('error')) {
-            return redirect($intended)->with('auth_error', 'Masuk dengan Google dibatalkan.');
+            return redirect()->route('customer.login', ['redirect' => $intended])->with('auth_error', 'Masuk dengan Google dibatalkan.');
         }
 
         $incomingState = (string) $request->query('state', '');
         $code = (string) $request->query('code', '');
 
         if ($expectedState === '' || $incomingState === '' || ! hash_equals($expectedState, $incomingState) || $code === '') {
-            return redirect($intended)->with('auth_error', 'Sesi login Google kedaluwarsa. Silakan coba masuk kembali.');
+            return redirect()->route('customer.login', ['redirect' => $intended])->with('auth_error', 'Sesi login Google kedaluwarsa. Silakan coba masuk kembali.');
         }
 
         if (! self::isConfigured()) {
-            return redirect($intended)->with('auth_error', 'Konfigurasi Google OAuth belum lengkap.');
+            return redirect()->route('customer.login', ['redirect' => $intended])->with('auth_error', 'Konfigurasi Google OAuth belum lengkap.');
         }
 
         try {
-            $tokenResponse = Http::timeout(12)->asForm()->post('https://oauth2.googleapis.com/token', [
+            $http = Http::timeout(12);
+            if (PHP_OS_FAMILY === 'Windows' && ini_get('curl.cainfo') === '' && is_file('C:\\laragon\\etc\\ssl\\cacert.pem')) {
+                $http = $http->withOptions(['verify' => 'C:\\laragon\\etc\\ssl\\cacert.pem']);
+            }
+
+            $tokenResponse = (clone $http)->asForm()->post('https://oauth2.googleapis.com/token', [
                 'code' => $code,
                 'client_id' => config('services.google.client_id'),
                 'client_secret' => config('services.google.client_secret'),
@@ -79,17 +84,17 @@ class GoogleAuthController extends Controller
             if (! $tokenResponse->successful() || ! $tokenResponse->json('access_token')) {
                 Log::warning('Google OAuth token exchange failed', ['status' => $tokenResponse->status()]);
 
-                return redirect($intended)->with('auth_error', 'Gagal memverifikasi akun Google. Silakan coba lagi.');
+                return redirect()->route('customer.login', ['redirect' => $intended])->with('auth_error', 'Gagal memverifikasi akun Google. Silakan coba lagi.');
             }
 
-            $userInfoResponse = Http::timeout(12)
+            $userInfoResponse = (clone $http)
                 ->withToken((string) $tokenResponse->json('access_token'))
                 ->get('https://openidconnect.googleapis.com/v1/userinfo');
 
             if (! $userInfoResponse->successful()) {
                 Log::warning('Google OAuth userinfo failed', ['status' => $userInfoResponse->status()]);
 
-                return redirect($intended)->with('auth_error', 'Gagal mengambil profil Google. Silakan coba lagi.');
+                return redirect()->route('customer.login', ['redirect' => $intended])->with('auth_error', 'Gagal mengambil profil Google. Silakan coba lagi.');
             }
 
             $googleId = (string) $userInfoResponse->json('sub', '');

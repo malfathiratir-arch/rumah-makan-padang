@@ -102,7 +102,7 @@
                     </div>
                 @else
                     <a
-                        href="{{ route('auth.google.redirect', ['redirect' => request()->getRequestUri()]) }}"
+                        href="{{ route('customer.login', ['redirect' => request()->getRequestUri()]) }}"
                         class="hidden md:inline-flex items-center gap-1.5 text-[11px] uppercase tracking-[0.18em] text-kopi-muted hover:text-kopi transition-colors"
                     >
                         <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
@@ -176,7 +176,7 @@
                 </div>
             @else
                 <a
-                    href="{{ route('auth.google.redirect', ['redirect' => request()->getRequestUri()]) }}"
+                    href="{{ route('customer.login', ['redirect' => request()->getRequestUri()]) }}"
                     class="w-full inline-flex items-center justify-center gap-2.5 px-4 py-3 bg-white border border-garis-kuat text-xs font-medium text-kopi hover:border-kopi transition-colors"
                 >
                     <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
@@ -185,7 +185,7 @@
                         <path fill="#FBBC05" d="M5.3 14.31A7.2 7.2 0 0 1 4.92 12c0-.8.14-1.58.38-2.31V6.6H1.3A12 12 0 0 0 0 12c0 1.94.46 3.77 1.3 5.4l4-3.09z"/>
                         <path fill="#EA4335" d="M12 4.76c1.76 0 3.34.61 4.58 1.8l3.44-3.44C17.95 1.19 15.24 0 12 0A12 12 0 0 0 1.3 6.6l4 3.09c.94-2.83 3.58-4.93 6.7-4.93z"/>
                     </svg>
-                    <span>Masuk dengan Google</span>
+                    <span>Masuk / Daftar Akun</span>
                 </a>
             @endauth
         </div>

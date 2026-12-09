@@ -116,11 +116,11 @@
                 </div>
 
                 <div class="space-y-2">
-                    <a href="{{ route('order.index') }}" x-on:click="open = false" class="btn-grab w-full">
+                    <a href="{{ auth()->check() ? route('order.index') : route('customer.login', ['redirect' => '/pesan']) }}" x-on:click="open = false" class="btn-grab w-full">
                         @auth
                             Lanjut ke Pemesanan
                         @else
-                            Masuk Google &amp; Pesan
+                            Masuk &amp; Pesan
                         @endauth
                     </a>
                     <button

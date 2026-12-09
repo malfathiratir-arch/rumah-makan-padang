@@ -7,6 +7,7 @@ use App\Http\Controllers\Admin\OrderController as AdminOrderController;
 use App\Http\Controllers\Admin\ReservationController as AdminReservationController;
 use App\Http\Controllers\Admin\SettingController as AdminSettingController;
 use App\Http\Controllers\Admin\TableController as AdminTableController;
+use App\Http\Controllers\Auth\CustomerAuthController;
 use App\Http\Controllers\Auth\GoogleAuthController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\PageController;
@@ -15,10 +16,15 @@ use Illuminate\Support\Facades\Route;
 // Halaman Publik
 Route::get('/', [HomeController::class, 'index'])->name('home');
 Route::get('/menu', [PageController::class, 'menu'])->name('menu.index');
-Route::get('/pesan', [PageController::class, 'order'])->name('order.index');
 Route::get('/reservasi', [PageController::class, 'reservation'])->name('reservation.index');
 
-// Login Pelanggan via Google OAuth 2.0
+// Halaman Pesan wajib masuk terlebih dahulu (otomatis diarahkan ke /masuk)
+Route::get('/pesan', [PageController::class, 'order'])->middleware('auth')->name('order.index');
+
+// Autentikasi Pelanggan (Halaman Masuk / Daftar + Google OAuth 2.0)
+Route::get('/masuk', [CustomerAuthController::class, 'show'])->name('customer.login');
+Route::post('/masuk', [CustomerAuthController::class, 'login'])->name('customer.login.submit');
+Route::post('/daftar', [CustomerAuthController::class, 'register'])->name('customer.register');
 Route::get('/auth/google', [GoogleAuthController::class, 'redirect'])->name('auth.google.redirect');
 Route::get('/auth/google/callback', [GoogleAuthController::class, 'callback'])->name('auth.google.callback');
 Route::post('/logout', [GoogleAuthController::class, 'logout'])->middleware('auth')->name('customer.logout');

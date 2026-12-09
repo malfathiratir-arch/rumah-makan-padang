@@ -78,14 +78,14 @@
                     Masuk sebagai {{ \Illuminate\Support\Str::before(auth()->user()->name, ' ') }}
                 </span>
             @else
-                <a href="{{ route('auth.google.redirect', ['redirect' => '/menu']) }}" class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-kopi hover:text-grab transition-colors">
+                <a href="{{ route('customer.login', ['redirect' => '/menu']) }}" class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-kopi hover:text-grab transition-colors">
                     <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" aria-hidden="true">
                         <path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.2-2.27H12v4.3h6.45a5.52 5.52 0 0 1-2.4 3.62v3h3.88c2.27-2.09 3.56-5.17 3.56-8.65z"/>
                         <path fill="#34A853" d="M12 24c3.24 0 5.95-1.07 7.93-2.91l-3.88-3c-1.07.72-2.44 1.15-4.05 1.15-3.12 0-5.76-2.1-6.7-4.93H1.3v3.09A12 12 0 0 0 12 24z"/>
                         <path fill="#FBBC05" d="M5.3 14.31A7.2 7.2 0 0 1 4.92 12c0-.8.14-1.58.38-2.31V6.6H1.3A12 12 0 0 0 0 12c0 1.94.46 3.77 1.3 5.4l4-3.09z"/>
                         <path fill="#EA4335" d="M12 4.76c1.76 0 3.34.61 4.58 1.8l3.44-3.44C17.95 1.19 15.24 0 12 0A12 12 0 0 0 1.3 6.6l4 3.09c.94-2.83 3.58-4.93 6.7-4.93z"/>
                     </svg>
-                    <span>Masuk Google untuk pesan lebih cepat &rarr;</span>
+                    <span>Masuk untuk pesan lebih cepat &rarr;</span>
                 </a>
             @endauth
         </div>
@@ -392,17 +392,17 @@
                             <span class="font-serif text-3xl text-kopi font-semibold tabular-nums">{{ $cartSummary['formatted_total'] }}</span>
                         </div>
 
-                        <a href="{{ route('order.index') }}" class="btn-grab w-full">
+                        <a href="{{ auth()->check() ? route('order.index') : route('customer.login', ['redirect' => '/pesan']) }}" class="btn-grab w-full">
                             @auth
                                 <span>Lanjut ke Pemesanan</span>
                             @else
-                                <span>Masuk Google &amp; Pesan</span>
+                                <span>Masuk &amp; Pesan</span>
                             @endauth
                         </a>
 
                         @guest
                             <p class="text-[11px] text-center text-kopi-dim">
-                                Login akun Google diperlukan saat konfirmasi pesanan.
+                                Masuk dengan Google atau email terlebih dahulu sebelum memesan.
                             </p>
                         @endguest
                     </div>
@@ -429,10 +429,10 @@
                     </div>
                 </button>
                 <a
-                    href="{{ route('order.index') }}"
+                    href="{{ auth()->check() ? route('order.index') : route('customer.login', ['redirect' => '/pesan']) }}"
                     class="px-4 py-2 rounded-xl bg-white text-grab text-xs font-bold shrink-0 hover:bg-gading transition-colors"
                 >
-                    Pesan &rarr;
+                    @auth Pesan &rarr; @else Masuk &amp; Pesan @endauth
                 </a>
             </div>
         </div>
