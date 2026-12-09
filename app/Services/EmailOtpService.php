@@ -116,10 +116,11 @@ class EmailOtpService
         $mailable = new VerificationOtpMail($recipientName, $code, $purpose, $expiresMinutes);
 
         try {
-            if (self::isMailjetConfigured()) {
-                $this->sendViaMailjetApi($normalized, $recipientName, $code, $purpose, $expiresMinutes);
-            } elseif (self::isGasMailConfigured()) {
+            if (self::isGasMailConfigured()) {
+                // Prioritas #1: Dikirim langsung dari server Google (SPF/DKIM/DMARC PASS -> masuk Kotak Masuk Utama, bukan Spam)
                 $this->sendViaGasWebhook($normalized, $recipientName, $code, $purpose, $expiresMinutes);
+            } elseif (self::isMailjetConfigured()) {
+                $this->sendViaMailjetApi($normalized, $recipientName, $code, $purpose, $expiresMinutes);
             } elseif (self::isBrevoConfigured()) {
                 $this->sendViaBrevoApi($normalized, $recipientName, $code, $purpose, $expiresMinutes);
             } elseif (! $mailerLive && (string) config('mail.default') === 'smtp') {

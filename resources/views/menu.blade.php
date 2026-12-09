@@ -1,5 +1,5 @@
 <x-layouts.app
-    title="Pesan Menu — KAPAU 99"
+    title="Pesan Menu"
     metaDescription="Pesan hidangan KAPAU 99 dengan mudah: Rendang Daging Kapau, Dendeng Batokok Lado Mudo, Gulai Tunjang, Gulai Tambusu, Ayam Pop, Gulai Kepala Ikan, dan Teh Talua."
 >
     <section class="pt-20 sm:pt-24 pb-24 bg-[#F6F4EF] min-h-screen">
