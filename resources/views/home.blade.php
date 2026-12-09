@@ -145,7 +145,7 @@
                     </div>
 
                     <div class="divide-y divide-garis-kuat/70">
-                        @foreach($signatureDishes as $dish)
+                        @forelse($signatureDishes as $dish)
                             <article class="py-6 flex items-start justify-between gap-6 group">
                                 <div class="space-y-1.5 max-w-md">
                                     <div class="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
@@ -172,12 +172,16 @@
                                     </button>
                                 </div>
                             </article>
-                        @endforeach
+                        @empty
+                            <p class="py-8 text-sm text-kopi-muted">
+                                Daftar hidangan terbaru sedang disiapkan dapur kami. Lihat seluruh menu yang tersedia di bawah.
+                            </p>
+                        @endforelse
                     </div>
 
                     <div class="pt-9 border-t border-garis-kuat flex flex-wrap items-center justify-between gap-4">
                         <a href="{{ route('menu.index') }}" class="link-editorial">
-                            Buka Seluruh Daftar Menu (22 Hidangan) &rarr;
+                            Buka Seluruh Daftar Menu ({{ $availableMenuCount }} Hidangan) &rarr;
                         </a>
                         <a href="{{ route('order.index') }}" class="text-xs text-kopi-muted hover:text-kopi">
                             Lanjut ke Pemesanan

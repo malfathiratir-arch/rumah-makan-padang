@@ -64,8 +64,9 @@ RUN { \
     echo 'opcache.interned_strings_buffer=12'; \
     echo 'opcache.max_accelerated_files=10000'; \
     echo 'opcache.validate_timestamps=0'; \
-    echo 'upload_max_filesize=8M'; \
-    echo 'post_max_size=10M'; \
+    echo 'upload_max_filesize=12M'; \
+    echo 'post_max_size=48M'; \
+    echo 'max_file_uploads=40'; \
     echo 'memory_limit=256M'; \
 } > /usr/local/etc/php/conf.d/kapau99.ini
 

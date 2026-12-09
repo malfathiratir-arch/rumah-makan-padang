@@ -223,11 +223,32 @@
 
                             <!-- Status Izin Notifikasi Browser / Android -->
                             <div class="px-4 py-2.5 bg-[#FAF8F4] border-b border-garis flex items-center justify-between gap-2 text-[11px]">
-                                <template x-if="isNativeAdminApp">
-                                    <span class="inline-flex items-center gap-1.5 text-grab font-semibold">
-                                        <span class="w-2 h-2 rounded-full bg-grab"></span>
-                                        Notifikasi HP Android Aktif (24 Jam)
-                                    </span>
+                                <template x-if="isNativeAdminApp && nativeNotifAllowed">
+                                    <div class="flex items-center justify-between w-full gap-2">
+                                        <span class="inline-flex items-center gap-1.5 text-grab font-semibold">
+                                            <span class="w-2 h-2 rounded-full bg-grab"></span>
+                                            Notif &amp; Bunyi HP Aktif (24 Jam)
+                                        </span>
+                                        <button
+                                            type="button"
+                                            x-on:click="openNativeNotifSettings()"
+                                            class="text-[10px] text-kopi-muted underline underline-offset-2 cursor-pointer shrink-0"
+                                        >
+                                            Setelan
+                                        </button>
+                                    </div>
+                                </template>
+                                <template x-if="isNativeAdminApp && !nativeNotifAllowed">
+                                    <div class="flex items-center justify-between w-full gap-2">
+                                        <span class="text-marun font-semibold">Izin notifikasi HP belum aktif!</span>
+                                        <button
+                                            type="button"
+                                            x-on:click="requestNativeNotifPermission()"
+                                            class="px-2.5 py-1 rounded-lg bg-marun text-gading text-[10px] font-bold cursor-pointer shrink-0"
+                                        >
+                                            Aktifkan
+                                        </button>
+                                    </div>
                                 </template>
                                 <template x-if="!isNativeAdminApp && browserPerm === 'granted'">
                                     <span class="inline-flex items-center gap-1.5 text-grab font-medium">
@@ -371,6 +392,7 @@
                 soundEnabled: true,
                 browserPerm: ('Notification' in window) ? Notification.permission : 'unsupported',
                 isNativeAdminApp: Boolean(window.KapauAdminBridge),
+                nativeNotifAllowed: Boolean(window.KapauAdminBridge && typeof window.KapauAdminBridge.isNotificationAllowed === 'function' ? window.KapauAdminBridge.isNotificationAllowed() : true),
 
                 init() {
                     try {
@@ -382,8 +404,31 @@
                         if (storedRsv !== null) this.lastReservationId = parseInt(storedRsv, 10);
                     } catch (e) {}
 
+                    this.refreshNativeNotifState();
                     this.poll(true);
-                    setInterval(() => this.poll(false), 8000);
+                    setInterval(() => {
+                        this.refreshNativeNotifState();
+                        this.poll(false);
+                    }, 5000);
+                },
+
+                refreshNativeNotifState() {
+                    if (this.isNativeAdminApp && typeof window.KapauAdminBridge.isNotificationAllowed === 'function') {
+                        try { this.nativeNotifAllowed = Boolean(window.KapauAdminBridge.isNotificationAllowed()); } catch (e) {}
+                    }
+                },
+
+                requestNativeNotifPermission() {
+                    if (this.isNativeAdminApp && typeof window.KapauAdminBridge.requestNotificationPermission === 'function') {
+                        window.KapauAdminBridge.requestNotificationPermission();
+                        setTimeout(() => this.refreshNativeNotifState(), 1500);
+                    }
+                },
+
+                openNativeNotifSettings() {
+                    if (this.isNativeAdminApp && typeof window.KapauAdminBridge.openNotificationSettings === 'function') {
+                        window.KapauAdminBridge.openNotificationSettings();
+                    }
                 },
 
                 toggleSound() {

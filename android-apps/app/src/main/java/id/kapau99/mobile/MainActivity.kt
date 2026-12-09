@@ -10,6 +10,7 @@ import android.graphics.Bitmap
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.provider.Settings
 import android.view.View
 import android.webkit.CookieManager
 import android.webkit.JavascriptInterface
@@ -50,6 +51,8 @@ class MainActivity : AppCompatActivity() {
     private var suppressNavSelection = false
     private var initialPageLoaded = false
     private var isAdminMode = false
+    private var isNavHiddenByRoute = false
+    private var isKeyboardVisible = false
     private var pendingAdminBadgeCount = 0
     private var lastBackPressedAt = 0L
 
@@ -58,6 +61,7 @@ class MainActivity : AppCompatActivity() {
     ) { granted ->
         if (granted) {
             OrderAlertService.ensureRunningIfAdmin(this)
+            Toast.makeText(this, "Notifikasi KAPAU 99 aktif!", Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -85,6 +89,8 @@ class MainActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Explicit edge-to-edge so IME + systemBars insets are handled ONCE with zero double-padding
+        WindowCompat.setDecorFitsSystemWindows(window, false)
         setContentView(R.layout.activity_main)
 
         rootContainer = findViewById(R.id.rootContainer)
@@ -114,7 +120,7 @@ class MainActivity : AppCompatActivity() {
         setupBackNavigation()
         requestNotificationPermissionIfNeeded()
 
-        // Only starts background alert service if an Admin has logged in on this phone
+        // Starts background alert service automatically if Admin has signed in on this phone
         OrderAlertService.ensureRunningIfAdmin(this)
 
         val startUrl = resolveLaunchUrl(intent)
@@ -136,12 +142,35 @@ class MainActivity : AppCompatActivity() {
         super.onPause()
     }
 
+    /**
+     * Clean keyboard & edge-to-edge handling:
+     * - Applies single bottom inset = max(systemBars.bottom, ime.bottom) (no double resize!)
+     * - Automatically hides BottomNavigationView and pauses SwipeRefresh while keyboard is open
+     *   so typing in any input field is smooth, unobstructed, and never loses focus.
+     */
     private fun configureWindowInsets() {
         ViewCompat.setOnApplyWindowInsetsListener(rootContainer) { v, insets ->
-            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.ime())
-            v.setPadding(bars.left, bars.top, bars.right, bars.bottom)
-            insets
+            val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+            val ime = insets.getInsets(WindowInsetsCompat.Type.ime())
+            val imeVisible = insets.isVisible(WindowInsetsCompat.Type.ime())
+
+            val bottomInset = maxOf(systemBars.bottom, ime.bottom)
+            v.setPadding(systemBars.left, systemBars.top, systemBars.right, bottomInset)
+
+            if (isKeyboardVisible != imeVisible) {
+                isKeyboardVisible = imeVisible
+                updateBottomNavVisibility()
+                swipeRefresh.isEnabled = !imeVisible
+            }
+
+            WindowInsetsCompat.CONSUMED
         }
+    }
+
+    private fun updateBottomNavVisibility() {
+        val shouldShow = !isNavHiddenByRoute && !isKeyboardVisible
+        bottomNav.visibility = if (shouldShow) View.VISIBLE else View.GONE
+        navDivider.visibility = if (shouldShow) View.VISIBLE else View.GONE
     }
 
     private fun applyModeTheme(adminMode: Boolean, force: Boolean = false) {
@@ -156,8 +185,11 @@ class MainActivity : AppCompatActivity() {
             if (adminMode) R.color.nav_item_tint_admin else R.color.nav_item_tint
         )
 
+        @Suppress("DEPRECATION")
         window.statusBarColor = bgColor
+        @Suppress("DEPRECATION")
         window.navigationBarColor = bgColor
+
         val insetsController = WindowCompat.getInsetsController(window, window.decorView)
         insetsController.isAppearanceLightStatusBars = !adminMode
         insetsController.isAppearanceLightNavigationBars = !adminMode
@@ -202,6 +234,24 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private fun openAppNotificationSettings() {
+        try {
+            val intent = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
+                putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
+            }
+            startActivity(intent)
+        } catch (_: Exception) {
+            try {
+                val fallback = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+                    data = Uri.fromParts("package", packageName, null)
+                }
+                startActivity(fallback)
+            } catch (_: Exception) {
+                // Ignore
+            }
+        }
+    }
+
     private fun resolveLaunchUrl(intent: Intent?): String {
         val dataUri = intent?.data
         if (dataUri != null && dataUri.scheme == "kapau99" && dataUri.host == "auth") {
@@ -225,6 +275,9 @@ class MainActivity : AppCompatActivity() {
         cookieManager.setAcceptCookie(true)
         cookieManager.setAcceptThirdPartyCookies(webView, true)
 
+        webView.isFocusable = true
+        webView.isFocusableInTouchMode = true
+
         webView.settings.apply {
             javaScriptEnabled = true
             domStorageEnabled = true
@@ -233,12 +286,13 @@ class MainActivity : AppCompatActivity() {
             loadsImagesAutomatically = true
             useWideViewPort = true
             loadWithOverviewMode = true
+            mediaPlaybackRequiresUserGesture = false
             cacheMode = WebSettings.LOAD_DEFAULT
             mixedContentMode = WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE
             userAgentString = "$userAgentString Kapau99Android/${BuildConfig.VERSION_NAME}"
         }
 
-        // Unified app supports BOTH Customer & Admin bridges flexibly!
+        // Unified app exposes BOTH Customer & Admin native bridges
         webView.addJavascriptInterface(AdminJsBridge(), "KapauAdminBridge")
         webView.addJavascriptInterface(CustomerJsBridge(), "KapauCustomerBridge")
 
@@ -250,7 +304,7 @@ class MainActivity : AppCompatActivity() {
             webView.reload()
         }
         swipeRefresh.setOnChildScrollUpCallback { _, _ ->
-            webView.scrollY > 0
+            isKeyboardVisible || webView.scrollY > 0
         }
 
         webView.webChromeClient = object : WebChromeClient() {
@@ -339,6 +393,27 @@ class MainActivity : AppCompatActivity() {
                 CookieManager.getInstance().flush()
                 url?.let { syncBottomNavWithUrl(it) }
 
+                // Ensure focused text inputs scroll cleanly above the soft keyboard on Android
+                view?.evaluateJavascript(
+                    """
+                    (function(){
+                        if (window.__k99InputFix) return;
+                        window.__k99InputFix = true;
+                        document.addEventListener('focusin', function(e) {
+                            var el = e.target;
+                            if (!el) return;
+                            var tag = (el.tagName || '').toUpperCase();
+                            if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') {
+                                setTimeout(function() {
+                                    try { el.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch(_) {}
+                                }, 260);
+                            }
+                        }, true);
+                    })();
+                    """.trimIndent(),
+                    null
+                )
+
                 if (!initialPageLoaded) {
                     initialPageLoaded = true
                     splashOverlay.animate()
@@ -396,18 +471,17 @@ class MainActivity : AppCompatActivity() {
     private fun syncBottomNavWithUrl(url: String) {
         val path = Uri.parse(url).path ?: "/"
 
-        // Clean full-screen login for /admin/login (keeps ivory palette)
         if (path.startsWith("/admin/login")) {
             applyModeTheme(adminMode = false)
-            bottomNav.visibility = View.GONE
-            navDivider.visibility = View.GONE
+            isNavHiddenByRoute = true
+            updateBottomNavVisibility()
             return
         }
 
         val inAdminArea = path == "/admin" || path.startsWith("/admin/")
         applyModeTheme(adminMode = inAdminArea)
-        bottomNav.visibility = View.VISIBLE
-        navDivider.visibility = View.VISIBLE
+        isNavHiddenByRoute = false
+        updateBottomNavVisibility()
 
         val targetId = if (inAdminArea) {
             when {
@@ -498,6 +572,30 @@ class MainActivity : AppCompatActivity() {
         }
 
         @JavascriptInterface
+        fun isNotificationAllowed(): Boolean {
+            return NotificationHelper.canPostNotifications(applicationContext)
+        }
+
+        @JavascriptInterface
+        fun requestNotificationPermission() {
+            runOnUiThread {
+                if (NotificationHelper.canPostNotifications(applicationContext)) {
+                    OrderAlertService.ensureRunningIfAdmin(applicationContext)
+                    Toast.makeText(this@MainActivity, "Izin notifikasi sudah aktif!", Toast.LENGTH_SHORT).show()
+                } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    notifPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                } else {
+                    openAppNotificationSettings()
+                }
+            }
+        }
+
+        @JavascriptInterface
+        fun openNotificationSettings() {
+            runOnUiThread { openAppNotificationSettings() }
+        }
+
+        @JavascriptInterface
         fun notifyOrder(orderIdStr: String, title: String, body: String, url: String) {
             val ordId = orderIdStr.toLongOrNull() ?: 0L
             if (ordId > 0L) {
@@ -505,7 +603,7 @@ class MainActivity : AppCompatActivity() {
                 NotificationHelper.setLastOrderId(applicationContext, ordId)
             }
             val notifId = if (ordId > 0L) 20000 + (ordId % 10000).toInt() else (System.currentTimeMillis() % 10000).toInt()
-            NotificationHelper.notifyHighPriority(applicationContext, notifId, title, body, url)
+            NotificationHelper.notifyHighPriority(applicationContext, notifId, title, body, url, playDirectAudio = true)
         }
 
         @JavascriptInterface
@@ -516,7 +614,7 @@ class MainActivity : AppCompatActivity() {
                 NotificationHelper.setLastReservationId(applicationContext, rsvId)
             }
             val notifId = if (rsvId > 0L) 30000 + (rsvId % 10000).toInt() else (System.currentTimeMillis() % 10000).toInt()
-            NotificationHelper.notifyHighPriority(applicationContext, notifId, title, body, url)
+            NotificationHelper.notifyHighPriority(applicationContext, notifId, title, body, url, playDirectAudio = true)
         }
 
         @JavascriptInterface
@@ -533,7 +631,7 @@ class MainActivity : AppCompatActivity() {
         fun notifyStatus(orderIdStr: String, title: String, body: String, url: String) {
             val ordId = orderIdStr.toLongOrNull() ?: 0L
             val notifId = 40000 + ((ordId + System.currentTimeMillis() / 1000L) % 10000).toInt()
-            NotificationHelper.notifyHighPriority(applicationContext, notifId, title, body, url)
+            NotificationHelper.notifyHighPriority(applicationContext, notifId, title, body, url, playDirectAudio = true)
         }
     }
 }

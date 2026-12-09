@@ -43,9 +43,12 @@ class HomeController extends Controller
             ],
         ];
 
+        $availableMenuCount = MenuItem::query()->available()->count();
+
         return view('home', [
             'categories' => $categories,
             'signatureDishes' => $signatureDishes,
+            'availableMenuCount' => $availableMenuCount,
             'testimonials' => $testimonials,
         ]);
     }

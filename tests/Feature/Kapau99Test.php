@@ -538,4 +538,87 @@ class Kapau99Test extends TestCase
         $legacyAdmin = $this->get('/unduh/apk/admin')->assertOk();
         $this->assertStringContainsString('application/vnd.android.package-archive', (string) $legacyAdmin->headers->get('Content-Type'));
     }
+
+    public function test_admin_can_bulk_create_toggle_and_delete_selected_or_all_menu_items(): void
+    {
+        $admin = User::query()->where('email', 'admin@kapau99.test')->firstOrFail();
+        $categoryId = (int) \App\Models\Category::query()->firstOrFail()->id;
+        $initialCount = MenuItem::query()->count();
+
+        // 1. Tambah 3 hidangan sekaligus (termasuk 2 nama sama untuk uji slug unik & deskripsi opsional)
+        $this->actingAs($admin)
+            ->post('/admin/menu/bulk', [
+                'items' => [
+                    [
+                        'category_id' => $categoryId,
+                        'name' => 'Gulai Otak Kapau',
+                        'price' => 38000,
+                        'description' => '',
+                        'is_signature' => '1',
+                        'is_spicy' => '1',
+                        'spice_level' => 2,
+                        'is_available' => '1',
+                        'sort_order' => 1,
+                    ],
+                    [
+                        'category_id' => $categoryId,
+                        'name' => 'Gulai Otak Kapau',
+                        'price' => 42000,
+                        'subtitle' => 'Porsi Jumbo',
+                        'is_available' => '1',
+                    ],
+                    [
+                        'category_id' => $categoryId,
+                        'name' => 'Paru Goreng Balado',
+                        'price' => 34000,
+                        'is_spicy' => '1',
+                        'spice_level' => 3,
+                        'is_available' => '1',
+                    ],
+                ],
+            ])
+            ->assertRedirect('/admin/menu')
+            ->assertSessionHas('status');
+
+        $this->assertSame($initialCount + 3, MenuItem::query()->count());
+        $created = MenuItem::query()->whereIn('name', ['Gulai Otak Kapau', 'Paru Goreng Balado'])->orderBy('id')->get();
+        $this->assertCount(3, $created);
+        $this->assertSame('gulai-otak-kapau', $created[0]->slug);
+        $this->assertSame('gulai-otak-kapau-2', $created[1]->slug);
+        $this->assertNotEmpty($created[0]->description);
+
+        $twoIds = [$created[0]->id, $created[1]->id];
+
+        // 2. Nonaktifkan 2 hidangan terpilih sekaligus
+        $this->actingAs($admin)
+            ->post('/admin/menu/bulk-action', [
+                'action' => 'mark_unavailable',
+                'ids' => $twoIds,
+            ])
+            ->assertRedirect('/admin/menu');
+
+        $this->assertFalse((bool) MenuItem::query()->find($twoIds[0])->is_available);
+        $this->assertFalse((bool) MenuItem::query()->find($twoIds[1])->is_available);
+
+        // 3. Hapus 2 hidangan terpilih sekaligus
+        $this->actingAs($admin)
+            ->post('/admin/menu/bulk-action', [
+                'action' => 'delete_selected',
+                'ids' => $twoIds,
+            ])
+            ->assertRedirect('/admin/menu');
+
+        $this->assertSame($initialCount + 1, MenuItem::query()->count());
+
+        // 4. Hapus seluruh daftar menu sekaligus -> halaman publik harus tetap aman (HTTP 200)
+        $this->actingAs($admin)
+            ->post('/admin/menu/bulk-action', [
+                'action' => 'delete_all',
+            ])
+            ->assertRedirect('/admin/menu');
+
+        $this->assertSame(0, MenuItem::query()->count());
+        $this->get('/')->assertOk()->assertSee('0 Hidangan');
+        $this->get('/menu')->assertOk();
+    }
 }

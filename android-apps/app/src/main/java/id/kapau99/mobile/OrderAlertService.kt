@@ -90,7 +90,7 @@ class OrderAlertService : Service() {
         scheduler = Executors.newSingleThreadScheduledExecutor()
         scheduler?.scheduleWithFixedDelay(
             { pollServerOnce() },
-            5L,
+            2L,
             POLL_INTERVAL_SECONDS,
             TimeUnit.SECONDS
         )
@@ -206,7 +206,7 @@ class OrderAlertService : Service() {
 
     companion object {
         private const val FOREGROUND_NOTIF_ID = 9901
-        private const val POLL_INTERVAL_SECONDS = 12L
+        private const val POLL_INTERVAL_SECONDS = 5L
 
         fun ensureRunningIfAdmin(context: Context) {
             if (NotificationHelper.getAdminToken(context).isNullOrEmpty()) return
