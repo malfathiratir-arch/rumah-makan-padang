@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Order;
 use App\Models\Reservation;
 use App\Models\User;
+use App\Services\AdminPushService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -24,6 +25,21 @@ class NotificationController extends Controller
         return response()->json(
             $this->buildAdminPayload($admin, $sinceOrderId, $sinceReservationId, includeToken: true)
         );
+    }
+
+    /**
+     * Send an instant test push notification over ntfy.sh to verify locked-screen delivery on Admin HP.
+     */
+    public function sendTestPush(AdminPushService $push): JsonResponse
+    {
+        $sent = $push->broadcastTest();
+
+        return response()->json([
+            'ok' => $sent,
+            'message' => $sent
+                ? 'Sinyal push real-time telah dikirim ke HP pengelola.'
+                : 'Gagal menghubungi relay push saat ini.',
+        ]);
     }
 
     /**
@@ -148,6 +164,7 @@ class NotificationController extends Controller
         $payload = [
             'ok' => true,
             'server_time' => now()->toIso8601String(),
+            'push_topic' => AdminPushService::topic(),
             'latest_order_id' => $latestOrderId,
             'latest_reservation_id' => $latestReservationId,
             'new_orders_count' => $newOrdersCount,

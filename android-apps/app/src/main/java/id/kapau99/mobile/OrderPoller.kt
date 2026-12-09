@@ -70,6 +70,11 @@ object OrderPoller {
 
             NotificationHelper.recordPollSuccess(appCtx)
 
+            val pushTopic = json.optString("push_topic", "")
+            if (pushTopic.isNotBlank()) {
+                NotificationHelper.setPushTopic(appCtx, pushTopic)
+            }
+
             val latestOrderId = json.optLong("latest_order_id", 0L)
             val latestRsvId = json.optLong("latest_reservation_id", 0L)
 

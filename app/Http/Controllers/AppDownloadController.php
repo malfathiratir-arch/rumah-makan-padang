@@ -8,7 +8,7 @@ use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class AppDownloadController extends Controller
 {
-    public const VERSION = '1.2.0';
+    public const VERSION = '1.3.0';
 
     public const FILENAME = 'KAPAU99.apk';
 

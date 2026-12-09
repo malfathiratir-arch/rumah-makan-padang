@@ -5,6 +5,8 @@ import android.app.Service
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
+import android.net.ConnectivityManager
+import android.net.Network
 import android.os.Build
 import android.os.IBinder
 import androidx.core.app.NotificationCompat
@@ -20,13 +22,17 @@ import java.util.concurrent.TimeUnit
 class OrderAlertService : Service() {
 
     private var scheduler: ScheduledExecutorService? = null
+    private var pushStream: NtfyStreamListener? = null
+    private var networkCallback: ConnectivityManager.NetworkCallback? = null
 
     override fun onCreate() {
         super.onCreate()
         isRunning = true
         NotificationHelper.ensureChannels(this)
         startForegroundSafe()
+        startPushStream()
         startPollingLoop()
+        registerNetworkWatcher()
         OrderPollReceiver.scheduleNext(applicationContext, 15_000L)
     }
 
@@ -37,13 +43,13 @@ class OrderAlertService : Service() {
         }
         isRunning = true
         startForegroundSafe()
+        startPushStream()
         startPollingLoop()
         OrderPollReceiver.scheduleNext(applicationContext, 15_000L)
         return START_STICKY
     }
 
     override fun onTaskRemoved(rootIntent: Intent?) {
-        // Keep hardware-clock alarm polling alive even when user swipes app from Recents
         if (!NotificationHelper.getAdminToken(applicationContext).isNullOrEmpty()) {
             OrderPollReceiver.scheduleNext(applicationContext, 6_000L)
         }
@@ -59,6 +65,9 @@ class OrderAlertService : Service() {
 
     override fun onDestroy() {
         isRunning = false
+        unregisterNetworkWatcher()
+        pushStream?.stop()
+        pushStream = null
         scheduler?.shutdownNow()
         scheduler = null
         if (!NotificationHelper.getAdminToken(applicationContext).isNullOrEmpty()) {
@@ -95,7 +104,7 @@ class OrderAlertService : Service() {
     }
 
     private fun startForegroundSafe() {
-        val notification = buildMonitorNotification("Memantau pesanan masuk secara langsung...")
+        val notification = buildMonitorNotification("Menghubungkan push pesanan real-time...")
         val fgsType = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC
         } else {
@@ -110,6 +119,13 @@ class OrderAlertService : Service() {
         }
     }
 
+    private fun startPushStream() {
+        if (pushStream != null) return
+        pushStream = NtfyStreamListener(applicationContext) { connected ->
+            updateMonitorStatus(connected)
+        }.also { it.start() }
+    }
+
     private fun startPollingLoop() {
         if (scheduler != null) return
         scheduler = Executors.newSingleThreadScheduledExecutor()
@@ -117,22 +133,54 @@ class OrderAlertService : Service() {
             {
                 val ok = OrderPoller.pollOnce(applicationContext)
                 if (ok) {
-                    updateMonitorTimestamp()
+                    updateMonitorStatus(NtfyStreamListener.isConnected)
                 }
             },
-            1L,
+            2L,
             POLL_INTERVAL_SECONDS,
             TimeUnit.SECONDS
         )
     }
 
-    private fun updateMonitorTimestamp() {
+    private fun registerNetworkWatcher() {
+        if (networkCallback != null) return
+        val cm = getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager ?: return
+        val cb = object : ConnectivityManager.NetworkCallback() {
+            override fun onAvailable(network: Network) {
+                pushStream?.forceReconnect()
+            }
+        }
+        try {
+            cm.registerDefaultNetworkCallback(cb)
+            networkCallback = cb
+        } catch (_: Exception) {
+            // Ignore
+        }
+    }
+
+    private fun unregisterNetworkWatcher() {
+        val cb = networkCallback ?: return
+        networkCallback = null
+        try {
+            val cm = getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
+            cm?.unregisterNetworkCallback(cb)
+        } catch (_: Exception) {
+            // Ignore
+        }
+    }
+
+    private fun updateMonitorStatus(pushConnected: Boolean) {
         if (!NotificationHelper.canPostNotifications(this)) return
         try {
             val timeStr = SimpleDateFormat("HH:mm:ss", Locale("id", "ID")).format(Date())
+            val line = if (pushConnected) {
+                "Push Real-Time Terhubung · Cek $timeStr"
+            } else {
+                "Terakhir cek $timeStr · Siap menerima pesanan"
+            }
             NotificationManagerCompat.from(this).notify(
                 FOREGROUND_NOTIF_ID,
-                buildMonitorNotification("Terakhir cek $timeStr · Siap menerima pesanan")
+                buildMonitorNotification(line)
             )
         } catch (_: Exception) {
             // Ignore
@@ -141,7 +189,7 @@ class OrderAlertService : Service() {
 
     companion object {
         private const val FOREGROUND_NOTIF_ID = 9901
-        private const val POLL_INTERVAL_SECONDS = 5L
+        private const val POLL_INTERVAL_SECONDS = 12L
 
         @Volatile
         var isRunning: Boolean = false
@@ -151,7 +199,6 @@ class OrderAlertService : Service() {
             val appCtx = context.applicationContext
             if (NotificationHelper.getAdminToken(appCtx).isNullOrEmpty()) return
 
-            // Always arm the Doze-proof hardware AlarmManager backup too
             OrderPollReceiver.scheduleNext(appCtx, 15_000L)
 
             val intent = Intent(appCtx, OrderAlertService::class.java)

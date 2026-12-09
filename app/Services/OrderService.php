@@ -11,7 +11,8 @@ class OrderService
 {
     public function __construct(
         private readonly CartService $cart,
-        private readonly SettingsService $settings
+        private readonly SettingsService $settings,
+        private readonly AdminPushService $adminPush
     ) {}
 
     public function createFromCart(array $data): Order
@@ -75,6 +76,7 @@ class OrderService
         });
 
         $this->cart->clear();
+        $this->adminPush->broadcastOrder($order);
 
         return $order;
     }

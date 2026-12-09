@@ -65,6 +65,7 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
 
         Route::get('/', [AdminDashboardController::class, 'index'])->name('dashboard');
         Route::get('/api/notifications', [AdminNotificationController::class, 'feed'])->name('api.notifications');
+        Route::post('/api/notifications/test-push', [AdminNotificationController::class, 'sendTestPush'])->name('api.notifications.test-push');
 
         // Kelola Menu
         Route::get('/menu', [AdminMenuController::class, 'index'])->name('menu.index');

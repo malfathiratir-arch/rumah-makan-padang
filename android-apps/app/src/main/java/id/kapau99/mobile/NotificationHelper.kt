@@ -29,6 +29,7 @@ object NotificationHelper {
 
     private const val PREFS = "kapau99_prefs"
     private const val KEY_DEVICE_TOKEN = "admin_device_token"
+    private const val KEY_PUSH_TOPIC = "admin_push_topic"
     private const val KEY_LAST_ORDER_ID = "last_notified_order_id"
     private const val KEY_LAST_RSV_ID = "last_notified_rsv_id"
     private const val KEY_LAST_POLL_OK_MS = "last_poll_ok_ms"
@@ -93,9 +94,21 @@ object NotificationHelper {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
             .edit()
             .remove(KEY_DEVICE_TOKEN)
+            .remove(KEY_PUSH_TOPIC)
             .remove(KEY_LAST_POLL_ERROR)
             .apply()
     }
+
+    fun setPushTopic(context: Context, topic: String) {
+        if (topic.isBlank()) return
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .edit()
+            .putString(KEY_PUSH_TOPIC, topic.trim())
+            .apply()
+    }
+
+    fun getPushTopic(context: Context): String? =
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY_PUSH_TOPIC, null)
 
     fun getAdminToken(context: Context): String? =
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY_DEVICE_TOKEN, null)
@@ -191,32 +204,37 @@ object NotificationHelper {
             // Ignore hardware without vibrator
         }
 
-        // 2. Audible native Android notification ringtone (or loud ToneGenerator fallback)
-        try {
-            val uri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
-                ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
-            val ringtone = if (uri != null) RingtoneManager.getRingtone(context.applicationContext, uri) else null
-            if (ringtone != null) {
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-                    ringtone.isLooping = false
+        // 2. Audible native Android notification ringtone played twice ("Ting-tong ... Ting-tong!")
+        Thread {
+            try {
+                val uri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
+                    ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
+                val ringtone = if (uri != null) RingtoneManager.getRingtone(context.applicationContext, uri) else null
+                if (ringtone != null) {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                        ringtone.isLooping = false
+                    }
+                    ringtone.audioAttributes = AudioAttributes.Builder()
+                        .setUsage(AudioAttributes.USAGE_NOTIFICATION_RINGTONE)
+                        .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                        .build()
+                    ringtone.play()
+                    Thread.sleep(950L)
+                    ringtone.stop()
+                    ringtone.play()
+                    return@Thread
                 }
-                ringtone.audioAttributes = AudioAttributes.Builder()
-                    .setUsage(AudioAttributes.USAGE_NOTIFICATION_RINGTONE)
-                    .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
-                    .build()
-                ringtone.play()
-                return
+            } catch (_: Exception) {
+                // Fall through to ToneGenerator
             }
-        } catch (_: Exception) {
-            // Fall through to ToneGenerator
-        }
 
-        try {
-            val tone = ToneGenerator(AudioManager.STREAM_NOTIFICATION, 100)
-            tone.startTone(ToneGenerator.TONE_PROP_BEEP2, 700)
-        } catch (_: Exception) {
-            // Ignore audio focus error
-        }
+            try {
+                val tone = ToneGenerator(AudioManager.STREAM_NOTIFICATION, 100)
+                tone.startTone(ToneGenerator.TONE_PROP_BEEP2, 700)
+            } catch (_: Exception) {
+                // Ignore audio focus error
+            }
+        }.start()
     }
 
     fun notifyHighPriority(

@@ -552,6 +552,12 @@ class MainActivity : AppCompatActivity() {
 
     inner class AdminJsBridge {
         @JavascriptInterface
+        fun savePushTopic(topic: String) {
+            if (topic.isBlank()) return
+            NotificationHelper.setPushTopic(applicationContext, topic)
+        }
+
+        @JavascriptInterface
         fun saveDeviceToken(token: String, latestOrderId: String, latestRsvId: String) {
             if (token.isBlank()) return
             val orderId = latestOrderId.toLongOrNull() ?: 0L
@@ -630,6 +636,7 @@ class MainActivity : AppCompatActivity() {
             val agoSec = if (lastOk > 0L) ((System.currentTimeMillis() - lastOk) / 1000L).coerceAtLeast(0L) else -1L
             val obj = org.json.JSONObject().apply {
                 put("serviceRunning", OrderAlertService.isRunning)
+                put("pushConnected", NtfyStreamListener.isConnected)
                 put("notifAllowed", NotificationHelper.canPostNotifications(applicationContext))
                 put("batteryUnrestricted", NotificationHelper.isBatteryOptimizationIgnored(applicationContext))
                 put("hasToken", !NotificationHelper.getAdminToken(applicationContext).isNullOrEmpty())

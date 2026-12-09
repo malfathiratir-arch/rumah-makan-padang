@@ -227,7 +227,7 @@
                                     <div class="flex items-center justify-between w-full gap-2">
                                         <span class="inline-flex items-center gap-1.5 text-grab font-semibold">
                                             <span class="w-2 h-2 rounded-full bg-grab"></span>
-                                            <span x-text="nativeLastPollSec >= 0 ? ('Alarm Latar Aktif · Cek ' + nativeLastPollSec + ' dtk lalu') : 'Alarm Latar HP Aktif (24 Jam)'"></span>
+                                            <span x-text="nativePushConnected ? 'Push Real-Time Terhubung (Layar Mati Aktif)' : (nativeLastPollSec >= 0 ? ('Alarm Latar Aktif · Cek ' + nativeLastPollSec + ' dtk lalu') : 'Alarm Latar HP Aktif')"></span>
                                         </span>
                                         <button
                                             type="button"
@@ -428,6 +428,7 @@
                 isNativeAdminApp: Boolean(window.KapauAdminBridge),
                 nativeNotifAllowed: Boolean(window.KapauAdminBridge && typeof window.KapauAdminBridge.isNotificationAllowed === 'function' ? window.KapauAdminBridge.isNotificationAllowed() : true),
                 nativeBatteryUnrestricted: Boolean(window.KapauAdminBridge && typeof window.KapauAdminBridge.isBatteryOptimizationIgnored === 'function' ? window.KapauAdminBridge.isBatteryOptimizationIgnored() : true),
+                nativePushConnected: false,
                 nativeLastPollSec: -1,
 
                 init() {
@@ -459,6 +460,7 @@
                             const diag = JSON.parse(window.KapauAdminBridge.getDiagnosticsJson());
                             this.nativeNotifAllowed = Boolean(diag.notifAllowed);
                             this.nativeBatteryUnrestricted = Boolean(diag.batteryUnrestricted);
+                            this.nativePushConnected = Boolean(diag.pushConnected);
                             this.nativeLastPollSec = typeof diag.lastPollAgoSec === 'number' ? diag.lastPollAgoSec : -1;
                             return;
                         }
@@ -512,10 +514,18 @@
                     this.pushLiveAlert({
                         tag: 'Tes Notifikasi Dapur',
                         title: 'Alarm Pesanan Baru Aktif',
-                        body: 'Suara lonceng & pop-up notifikasi siap menerima pesanan pelanggan KAPAU 99.',
-                        meta: 'Aktif real-time',
+                        body: 'Suara lonceng & push real-time ke HP sedang dikirim.',
+                        meta: 'Push real-time',
                         url: '{{ route('admin.orders.index') }}'
                     });
+                    fetch('{{ route('admin.api.notifications.test-push') }}', {
+                        method: 'POST',
+                        credentials: 'same-origin',
+                        headers: {
+                            'Accept': 'application/json',
+                            'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.content || ''
+                        }
+                    }).catch(() => {});
                     if (this.isNativeAdminApp && typeof window.KapauAdminBridge.notifyOrder === 'function') {
                         window.KapauAdminBridge.notifyOrder('0', 'Tes Notifikasi KAPAU 99 Admin', 'Alarm pesanan masuk di HP Android berfungsi normal!', '/admin/orders');
                     } else if (this.browserPerm === 'granted') {
@@ -541,8 +551,11 @@
                         this.todayReservationsCount = data.today_reservations_count || 0;
                         this.recentOrders = Array.isArray(data.recent_orders) ? data.recent_orders : [];
 
-                        // Sinkronkan token admin ke aplikasi Android Native (untuk pemantau latar belakang)
+                        // Sinkronkan token admin & topik push real-time ke aplikasi Android Native
                         if (data.device_token && window.KapauAdminBridge && typeof window.KapauAdminBridge.saveDeviceToken === 'function') {
+                            if (data.push_topic && typeof window.KapauAdminBridge.savePushTopic === 'function') {
+                                window.KapauAdminBridge.savePushTopic(String(data.push_topic));
+                            }
                             window.KapauAdminBridge.saveDeviceToken(
                                 String(data.device_token),
                                 String(data.latest_order_id || 0),

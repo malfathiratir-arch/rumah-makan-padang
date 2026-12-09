@@ -13,7 +13,8 @@ class ReservationService
     public const SLOT_DURATION_MINUTES = 90;
 
     public function __construct(
-        private readonly SettingsService $settings
+        private readonly SettingsService $settings,
+        private readonly AdminPushService $adminPush
     ) {}
 
     /**
@@ -203,7 +204,7 @@ class ReservationService
             ]);
         }
 
-        return DB::transaction(function () use ($data): Reservation {
+        $reservation = DB::transaction(function () use ($data): Reservation {
             $table = DiningTable::query()->active()->find($data['table_id']);
 
             if (! $table) {
@@ -248,6 +249,10 @@ class ReservationService
                 'status' => Reservation::STATUS_CONFIRMED,
             ])->load('table');
         });
+
+        $this->adminPush->broadcastReservation($reservation);
+
+        return $reservation;
     }
 
     public function buildWhatsAppUrl(Reservation $reservation): string
