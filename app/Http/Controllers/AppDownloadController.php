@@ -10,61 +10,40 @@ class AppDownloadController extends Controller
 {
     public const VERSION = '1.0.0';
 
-    /**
-     * @var array<string, array{filename: string, label: string, package_id: string}>
-     */
-    private const VARIANTS = [
-        'pelanggan' => [
-            'filename' => 'KAPAU99-Pelanggan.apk',
-            'label' => 'KAPAU 99 — Aplikasi Pelanggan',
-            'package_id' => 'id.kapau99.pelanggan',
-        ],
-        'admin' => [
-            'filename' => 'KAPAU99-Admin.apk',
-            'label' => 'KAPAU 99 Admin — Panel Pengelola & Dapur',
-            'package_id' => 'id.kapau99.admin',
-        ],
-    ];
+    public const FILENAME = 'KAPAU99.apk';
+
+    public const PACKAGE_ID = 'id.kapau99.app';
 
     public function index(): View
     {
-        $apps = [];
+        $path = public_path('downloads/'.self::FILENAME);
+        $exists = is_file($path);
+        $bytes = $exists ? (int) filesize($path) : 0;
 
-        foreach (self::VARIANTS as $key => $meta) {
-            $path = public_path('downloads/'.$meta['filename']);
-            $exists = is_file($path);
-            $bytes = $exists ? (int) filesize($path) : 0;
-
-            $apps[$key] = [
-                'key' => $key,
-                'filename' => $meta['filename'],
-                'label' => $meta['label'],
-                'package_id' => $meta['package_id'],
-                'version' => self::VERSION,
-                'available' => $exists && $bytes > 0,
-                'size_bytes' => $bytes,
-                'size_label' => $bytes > 0 ? $this->formatBytes($bytes) : 'Sedang disiapkan',
-                'updated_at' => $exists ? date('d M Y', (int) filemtime($path)) : null,
-                'download_url' => route('apps.download', ['variant' => $key]),
-            ];
-        }
+        $app = [
+            'filename' => self::FILENAME,
+            'label' => 'KAPAU 99',
+            'package_id' => self::PACKAGE_ID,
+            'version' => self::VERSION,
+            'available' => $exists && $bytes > 0,
+            'size_bytes' => $bytes,
+            'size_label' => $bytes > 0 ? $this->formatBytes($bytes) : 'Sedang disiapkan',
+            'updated_at' => $exists ? date('d M Y', (int) filemtime($path)) : null,
+            'download_url' => route('apps.download'),
+        ];
 
         return view('apps', [
-            'customerApp' => $apps['pelanggan'],
-            'adminApp' => $apps['admin'],
+            'app' => $app,
         ]);
     }
 
-    public function download(string $variant): BinaryFileResponse
+    public function download(?string $variant = null): BinaryFileResponse
     {
-        abort_unless(isset(self::VARIANTS[$variant]), 404);
-
-        $filename = self::VARIANTS[$variant]['filename'];
-        $path = public_path('downloads/'.$filename);
+        $path = public_path('downloads/'.self::FILENAME);
 
         abort_unless(File::exists($path), 404, 'File APK belum tersedia di server.');
 
-        return response()->download($path, $filename, [
+        return response()->download($path, self::FILENAME, [
             'Content-Type' => 'application/vnd.android.package-archive',
             'X-Content-Type-Options' => 'nosniff',
             'Cache-Control' => 'no-cache, no-store, must-revalidate',

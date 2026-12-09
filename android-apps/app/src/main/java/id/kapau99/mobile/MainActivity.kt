@@ -5,6 +5,7 @@ import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.content.res.ColorStateList
 import android.graphics.Bitmap
 import android.net.Uri
 import android.os.Build
@@ -36,6 +37,7 @@ import com.google.android.material.button.MaterialButton
 
 class MainActivity : AppCompatActivity() {
 
+    private lateinit var rootContainer: View
     private lateinit var webView: WebView
     private lateinit var swipeRefresh: SwipeRefreshLayout
     private lateinit var progressBar: ProgressBar
@@ -47,13 +49,15 @@ class MainActivity : AppCompatActivity() {
     private var filePathCallback: ValueCallback<Array<Uri>>? = null
     private var suppressNavSelection = false
     private var initialPageLoaded = false
+    private var isAdminMode = false
+    private var pendingAdminBadgeCount = 0
     private var lastBackPressedAt = 0L
 
     private val notifPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { granted ->
-        if (granted && BuildConfig.IS_ADMIN_APP) {
-            OrderAlertService.ensureRunning(this)
+        if (granted) {
+            OrderAlertService.ensureRunningIfAdmin(this)
         }
     }
 
@@ -83,9 +87,7 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
 
-        configureSystemBars()
-        NotificationHelper.ensureChannels(this)
-
+        rootContainer = findViewById(R.id.rootContainer)
         webView = findViewById(R.id.webView)
         swipeRefresh = findViewById(R.id.swipeRefresh)
         progressBar = findViewById(R.id.progressBar)
@@ -94,10 +96,14 @@ class MainActivity : AppCompatActivity() {
         splashOverlay = findViewById(R.id.splashOverlay)
         offlineOverlay = findViewById(R.id.offlineOverlay)
 
+        configureWindowInsets()
+        applyModeTheme(adminMode = false, force = true)
+        NotificationHelper.ensureChannels(this)
+
         findViewById<MaterialButton>(R.id.btnRetry).setOnClickListener {
             offlineOverlay.visibility = View.GONE
             if (webView.url.isNullOrBlank()) {
-                webView.loadUrl(BuildConfig.BASE_URL + BuildConfig.START_PATH)
+                webView.loadUrl(BuildConfig.BASE_URL)
             } else {
                 webView.reload()
             }
@@ -108,9 +114,8 @@ class MainActivity : AppCompatActivity() {
         setupBackNavigation()
         requestNotificationPermissionIfNeeded()
 
-        if (BuildConfig.IS_ADMIN_APP) {
-            OrderAlertService.ensureRunning(this)
-        }
+        // Only starts background alert service if an Admin has logged in on this phone
+        OrderAlertService.ensureRunningIfAdmin(this)
 
         val startUrl = resolveLaunchUrl(intent)
         webView.loadUrl(startUrl)
@@ -131,17 +136,59 @@ class MainActivity : AppCompatActivity() {
         super.onPause()
     }
 
-    private fun configureSystemBars() {
-        val insetsController = WindowCompat.getInsetsController(window, window.decorView)
-        val isLightBar = !BuildConfig.IS_ADMIN_APP
-        insetsController.isAppearanceLightStatusBars = isLightBar
-        insetsController.isAppearanceLightNavigationBars = isLightBar
-
-        val root = findViewById<View>(R.id.rootContainer)
-        ViewCompat.setOnApplyWindowInsetsListener(root) { v, insets ->
+    private fun configureWindowInsets() {
+        ViewCompat.setOnApplyWindowInsetsListener(rootContainer) { v, insets ->
             val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.ime())
             v.setPadding(bars.left, bars.top, bars.right, bars.bottom)
             insets
+        }
+    }
+
+    private fun applyModeTheme(adminMode: Boolean, force: Boolean = false) {
+        if (!force && isAdminMode == adminMode) return
+        isAdminMode = adminMode
+
+        val bgColor = ContextCompat.getColor(this, if (adminMode) R.color.k99_admin_bg else R.color.k99_nav_bg)
+        val dividerColor = ContextCompat.getColor(this, if (adminMode) R.color.k99_admin_divider else R.color.k99_divider)
+        val indicatorColor = ContextCompat.getColor(this, if (adminMode) R.color.k99_admin_nav_indicator else R.color.k99_nav_indicator)
+        val tintList = ContextCompat.getColorStateList(
+            this,
+            if (adminMode) R.color.nav_item_tint_admin else R.color.nav_item_tint
+        )
+
+        window.statusBarColor = bgColor
+        window.navigationBarColor = bgColor
+        val insetsController = WindowCompat.getInsetsController(window, window.decorView)
+        insetsController.isAppearanceLightStatusBars = !adminMode
+        insetsController.isAppearanceLightNavigationBars = !adminMode
+
+        rootContainer.setBackgroundColor(bgColor)
+        navDivider.setBackgroundColor(dividerColor)
+        bottomNav.setBackgroundColor(bgColor)
+        bottomNav.itemIconTintList = tintList
+        bottomNav.itemTextColor = tintList
+        bottomNav.itemActiveIndicatorColor = ColorStateList.valueOf(indicatorColor)
+
+        suppressNavSelection = true
+        bottomNav.menu.clear()
+        bottomNav.inflateMenu(if (adminMode) R.menu.bottom_nav_admin else R.menu.bottom_nav_customer)
+        suppressNavSelection = false
+
+        if (adminMode) {
+            renderAdminBadge(pendingAdminBadgeCount)
+        }
+    }
+
+    private fun renderAdminBadge(count: Int) {
+        if (!isAdminMode) return
+        val badge = bottomNav.getOrCreateBadge(R.id.nav_tab_2)
+        if (count > 0) {
+            badge.isVisible = true
+            badge.number = count
+            badge.backgroundColor = ContextCompat.getColor(this, android.R.color.holo_red_dark)
+        } else {
+            badge.isVisible = false
+            badge.clearNumber()
         }
     }
 
@@ -169,7 +216,7 @@ class MainActivity : AppCompatActivity() {
             return targetExtra
         }
 
-        return BuildConfig.BASE_URL + BuildConfig.START_PATH
+        return BuildConfig.BASE_URL
     }
 
     @SuppressLint("SetJavaScriptEnabled")
@@ -181,7 +228,6 @@ class MainActivity : AppCompatActivity() {
         webView.settings.apply {
             javaScriptEnabled = true
             domStorageEnabled = true
-            databaseEnabled = true
             allowFileAccess = true
             allowContentAccess = true
             loadsImagesAutomatically = true
@@ -192,11 +238,9 @@ class MainActivity : AppCompatActivity() {
             userAgentString = "$userAgentString Kapau99Android/${BuildConfig.VERSION_NAME}"
         }
 
-        if (BuildConfig.IS_ADMIN_APP) {
-            webView.addJavascriptInterface(AdminJsBridge(), "KapauAdminBridge")
-        } else {
-            webView.addJavascriptInterface(CustomerJsBridge(), "KapauCustomerBridge")
-        }
+        // Unified app supports BOTH Customer & Admin bridges flexibly!
+        webView.addJavascriptInterface(AdminJsBridge(), "KapauAdminBridge")
+        webView.addJavascriptInterface(CustomerJsBridge(), "KapauCustomerBridge")
 
         swipeRefresh.setColorSchemeColors(
             ContextCompat.getColor(this, R.color.k99_accent),
@@ -232,7 +276,7 @@ class MainActivity : AppCompatActivity() {
                     type = "image/*"
                 }
                 return try {
-                    fileChooserLauncher.launch(Intent.createChooser(chooserIntent, "Pilih Foto Hidangan"))
+                    fileChooserLauncher.launch(Intent.createChooser(chooserIntent, "Pilih Foto"))
                     true
                 } catch (_: Exception) {
                     this@MainActivity.filePathCallback = null
@@ -247,7 +291,7 @@ class MainActivity : AppCompatActivity() {
                 val url = uri.toString()
                 val scheme = uri.scheme?.lowercase() ?: ""
 
-                // External native apps (WhatsApp, Phone, Email, Google Maps)
+                // Native external apps (WhatsApp, Phone, Email, Google Maps)
                 if (scheme in listOf("tel", "mailto", "whatsapp", "geo", "intent") ||
                     url.contains("wa.me/") ||
                     url.contains("api.whatsapp.com/") ||
@@ -259,17 +303,15 @@ class MainActivity : AppCompatActivity() {
                     return true
                 }
 
-                // Direct APK downloads open in system browser / download manager
-                if (url.contains("/unduh/apk/")) {
+                // Direct APK downloads open in system browser
+                if (url.contains("/unduh/apk")) {
                     openExternal(uri)
                     return true
                 }
 
-                // Google OAuth must run in Chrome Custom Tab to comply with Google's secure browser policy
-                if (!BuildConfig.IS_ADMIN_APP &&
-                    uri.host == Uri.parse(BuildConfig.BASE_URL).host &&
-                    uri.path == "/auth/google"
-                ) {
+                // Google OAuth runs in Chrome Custom Tab and returns via kapau99://auth/callback
+                val appHost = Uri.parse(BuildConfig.BASE_URL).host
+                if (uri.host == appHost && uri.path == "/auth/google") {
                     val oauthUri = uri.buildUpon()
                         .appendQueryParameter("app_callback", "1")
                         .build()
@@ -277,13 +319,11 @@ class MainActivity : AppCompatActivity() {
                     return true
                 }
 
-                // Keep KAPAU 99 domain inside the WebView
-                val appHost = Uri.parse(BuildConfig.BASE_URL).host
+                // Keep all KAPAU 99 pages (both customer & admin) inside the unified WebView
                 if (uri.host == appHost) {
                     return false
                 }
 
-                // Other external websites open in system browser
                 openExternal(uri)
                 return true
             }
@@ -327,7 +367,7 @@ class MainActivity : AppCompatActivity() {
         bottomNav.setOnItemSelectedListener { item ->
             if (suppressNavSelection) return@setOnItemSelectedListener true
 
-            val path = if (BuildConfig.IS_ADMIN_APP) {
+            val path = if (isAdminMode) {
                 when (item.itemId) {
                     R.id.nav_tab_1 -> "/admin"
                     R.id.nav_tab_2 -> "/admin/orders"
@@ -343,7 +383,7 @@ class MainActivity : AppCompatActivity() {
                     R.id.nav_tab_3 -> "/pesan"
                     R.id.nav_tab_4 -> "/reservasi"
                     R.id.nav_tab_5 -> "/masuk"
-                    else -> "/menu"
+                    else -> "/"
                 }
             }
 
@@ -356,13 +396,20 @@ class MainActivity : AppCompatActivity() {
     private fun syncBottomNavWithUrl(url: String) {
         val path = Uri.parse(url).path ?: "/"
 
-        // Hide bottom bar on admin login screen for clean full-screen auth
-        val hideBar = BuildConfig.IS_ADMIN_APP && path.startsWith("/admin/login")
-        bottomNav.visibility = if (hideBar) View.GONE else View.VISIBLE
-        navDivider.visibility = if (hideBar) View.GONE else View.VISIBLE
-        if (hideBar) return
+        // Clean full-screen login for /admin/login (keeps ivory palette)
+        if (path.startsWith("/admin/login")) {
+            applyModeTheme(adminMode = false)
+            bottomNav.visibility = View.GONE
+            navDivider.visibility = View.GONE
+            return
+        }
 
-        val targetId = if (BuildConfig.IS_ADMIN_APP) {
+        val inAdminArea = path == "/admin" || path.startsWith("/admin/")
+        applyModeTheme(adminMode = inAdminArea)
+        bottomNav.visibility = View.VISIBLE
+        navDivider.visibility = View.VISIBLE
+
+        val targetId = if (inAdminArea) {
             when {
                 path.startsWith("/admin/orders") -> R.id.nav_tab_2
                 path.startsWith("/admin/menu") -> R.id.nav_tab_3
@@ -436,7 +483,17 @@ class MainActivity : AppCompatActivity() {
             val rsvId = latestRsvId.toLongOrNull() ?: 0L
             NotificationHelper.saveAdminPollingState(applicationContext, token, orderId, rsvId)
             runOnUiThread {
-                OrderAlertService.ensureRunning(applicationContext)
+                OrderAlertService.ensureRunningIfAdmin(applicationContext)
+            }
+        }
+
+        @JavascriptInterface
+        fun clearDeviceToken() {
+            NotificationHelper.clearAdminPollingState(applicationContext)
+            runOnUiThread {
+                OrderAlertService.stop(applicationContext)
+                pendingAdminBadgeCount = 0
+                renderAdminBadge(0)
             }
         }
 
@@ -464,16 +521,9 @@ class MainActivity : AppCompatActivity() {
 
         @JavascriptInterface
         fun updateBadge(count: Int) {
+            pendingAdminBadgeCount = count
             runOnUiThread {
-                val badge = bottomNav.getOrCreateBadge(R.id.nav_tab_2)
-                if (count > 0) {
-                    badge.isVisible = true
-                    badge.number = count
-                    badge.backgroundColor = ContextCompat.getColor(this@MainActivity, android.R.color.holo_red_dark)
-                } else {
-                    badge.isVisible = false
-                    badge.clearNumber()
-                }
+                renderAdminBadge(count)
             }
         }
     }

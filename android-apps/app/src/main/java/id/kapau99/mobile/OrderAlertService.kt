@@ -29,6 +29,10 @@ class OrderAlertService : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        if (NotificationHelper.getAdminToken(this).isNullOrEmpty()) {
+            stopSelf()
+            return START_NOT_STICKY
+        }
         startForegroundSafe()
         return START_STICKY
     }
@@ -60,7 +64,7 @@ class OrderAlertService : Service() {
 
         val notification = NotificationCompat.Builder(this, NotificationHelper.CHANNEL_MONITOR)
             .setSmallIcon(R.drawable.ic_notif_bell)
-            .setContentTitle("KAPAU 99 Admin Aktif")
+            .setContentTitle("KAPAU 99 — Mode Pengelola Aktif")
             .setContentText("Memantau pesanan & reservasi masuk secara langsung")
             .setOngoing(true)
             .setSilent(true)
@@ -94,7 +98,10 @@ class OrderAlertService : Service() {
 
     private fun pollServerOnce() {
         val token = NotificationHelper.getAdminToken(this)?.trim()
-        if (token.isNullOrEmpty()) return
+        if (token.isNullOrEmpty()) {
+            stopSelf()
+            return
+        }
 
         val lastOrderId = NotificationHelper.getLastOrderId(this)
         val lastRsvId = NotificationHelper.getLastReservationId(this)
@@ -113,6 +120,12 @@ class OrderAlertService : Service() {
                 readTimeout = 12000
                 setRequestProperty("Accept", "application/json")
                 setRequestProperty("X-Admin-Token", token)
+            }
+
+            if (conn.responseCode == HttpURLConnection.HTTP_UNAUTHORIZED) {
+                NotificationHelper.clearAdminPollingState(this)
+                stopSelf()
+                return
             }
 
             if (conn.responseCode != HttpURLConnection.HTTP_OK) return
@@ -195,8 +208,7 @@ class OrderAlertService : Service() {
         private const val FOREGROUND_NOTIF_ID = 9901
         private const val POLL_INTERVAL_SECONDS = 12L
 
-        fun ensureRunning(context: Context) {
-            if (!BuildConfig.IS_ADMIN_APP) return
+        fun ensureRunningIfAdmin(context: Context) {
             if (NotificationHelper.getAdminToken(context).isNullOrEmpty()) return
 
             val intent = Intent(context, OrderAlertService::class.java)
@@ -208,6 +220,14 @@ class OrderAlertService : Service() {
                 }
             } catch (_: Exception) {
                 // Gracefully ignored if background launch restricted by OEM
+            }
+        }
+
+        fun stop(context: Context) {
+            try {
+                context.stopService(Intent(context, OrderAlertService::class.java))
+            } catch (_: Exception) {
+                // Ignore
             }
         }
     }

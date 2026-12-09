@@ -158,6 +158,15 @@
             <a href="{{ route('order.index') }}" x-on:click="mobileOpen = false" class="block font-serif text-2xl {{ request()->routeIs('order.*') ? 'text-marun' : 'text-kopi' }}">Pesan &amp; Ambil</a>
             <a href="{{ route('reservation.index') }}" x-on:click="mobileOpen = false" class="block font-serif text-2xl {{ request()->routeIs('reservation.*') ? 'text-marun' : 'text-kopi' }}">Reservasi Meja</a>
             <a href="{{ route('apps.index') }}" x-on:click="mobileOpen = false" class="block font-serif text-2xl {{ request()->routeIs('apps.*') ? 'text-marun' : 'text-kopi' }}">Unduh Aplikasi (.APK)</a>
+            @if(auth()->check() && auth()->user()->is_admin)
+                <a href="{{ route('admin.dashboard') }}" x-on:click="mobileOpen = false" class="inline-flex items-center gap-2 mt-1 px-4 py-2.5 rounded-xl bg-[#18130F] text-[#DEC08A] text-xs font-semibold uppercase tracking-[0.16em]">
+                    <span>Panel Pengelola &rarr;</span>
+                </a>
+            @else
+                <a href="{{ route('admin.login') }}" x-on:click="mobileOpen = false" class="block text-xs uppercase tracking-[0.2em] text-kopi-dim hover:text-kopi pt-1">
+                    Masuk Pengelola &rarr;
+                </a>
+            @endif
         </nav>
 
         <div class="pt-4 border-t border-garis">

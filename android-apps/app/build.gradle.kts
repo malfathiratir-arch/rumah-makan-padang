@@ -8,32 +8,14 @@ android {
     compileSdk = 35
 
     defaultConfig {
+        applicationId = "id.kapau99.app"
         minSdk = 24
         targetSdk = 35
         versionCode = 1
         versionName = "1.0.0"
 
         buildConfigField("String", "BASE_URL", "\"https://kapau99.onrender.com\"")
-    }
-
-    flavorDimensions += "role"
-
-    productFlavors {
-        create("pelanggan") {
-            dimension = "role"
-            applicationId = "id.kapau99.pelanggan"
-            buildConfigField("boolean", "IS_ADMIN_APP", "false")
-            buildConfigField("String", "START_PATH", "\"/menu\"")
-            resValue("string", "app_name", "KAPAU 99")
-        }
-
-        create("admin") {
-            dimension = "role"
-            applicationId = "id.kapau99.admin"
-            buildConfigField("boolean", "IS_ADMIN_APP", "true")
-            buildConfigField("String", "START_PATH", "\"/admin\"")
-            resValue("string", "app_name", "KAPAU 99 Admin")
-        }
+        resValue("string", "app_name", "KAPAU 99")
     }
 
     signingConfigs {

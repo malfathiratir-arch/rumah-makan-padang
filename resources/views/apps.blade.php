@@ -1,4 +1,4 @@
-<x-layouts.app title="Unduh Aplikasi Android" metaDescription="Unduh aplikasi Android resmi KAPAU 99 untuk Pelanggan (pesan hidangan & reservasi meja) dan KAPAU 99 Admin (panel pengelola lengkap dengan notifikasi pesanan masuk real-time).">
+<x-layouts.app title="Unduh Aplikasi Android" metaDescription="Unduh satu aplikasi Android resmi KAPAU 99 yang lengkap dan fleksibel untuk pelanggan (pesan menu & reservasi meja) sekaligus pengelola (panel admin lengkap & notifikasi pesanan masuk real-time).">
     <section
         class="pt-28 sm:pt-36 pb-20 sm:pb-28 bg-gading"
         x-data="{
@@ -28,209 +28,176 @@
             }
         }"
     >
-        <div class="max-w-[1200px] mx-auto px-5 sm:px-8 lg:px-12 space-y-16">
+        <div class="max-w-[1120px] mx-auto px-5 sm:px-8 lg:px-12 space-y-14">
             <!-- Header Editorial -->
             <div class="max-w-3xl space-y-4">
                 <p class="text-[11px] uppercase tracking-[0.28em] text-champagne-dark font-semibold">
-                    Aplikasi Resmi &middot; Android APK &amp; Web App
+                    Satu Aplikasi Lengkap &middot; Android APK &amp; Web App
                 </p>
                 <h1 class="font-serif text-4xl sm:text-6xl text-kopi leading-[1.06]">
                     Pasang KAPAU 99 Langsung di Ponsel Anda
                 </h1>
                 <p class="text-sm sm:text-base text-kopi-muted leading-relaxed max-w-2xl">
-                    Tersedia dua aplikasi Android resmi (.APK) yang terhubung penuh dengan server kami: satu untuk pelanggan memesan hidangan &amp; reservasi meja, dan satu lagi khusus pengelola &amp; dapur dengan notifikasi pesanan masuk secara langsung.
+                    Cukup unduh <strong>satu aplikasi KAPAU 99</strong> — lengkap dan fleksibel persis seperti situs web. Pelanggan dapat langsung memesan &amp; reservasi meja, sedangkan pengelola cukup masuk lewat menu <strong>Pengelola</strong> untuk membuka seluruh panel admin beserta notifikasi pesanan masuk secara langsung.
                 </p>
             </div>
 
-            <!-- Dua Kartu Aplikasi: Pelanggan & Admin -->
-            <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 items-stretch">
-                <!-- 1. Aplikasi Pelanggan -->
-                <article class="bg-kertas border border-garis rounded-2xl p-7 sm:p-9 flex flex-col justify-between gap-8 shadow-xs">
-                    <div class="space-y-6">
-                        <div class="flex items-start justify-between gap-2.5 sm:gap-4">
-                            <div class="flex items-center gap-3 sm:gap-4 min-w-0">
-                                <img
-                                    src="{{ asset('app-icons/kapau99-192.png') }}"
-                                    alt="Ikon Aplikasi KAPAU 99"
-                                    class="w-13 h-13 sm:w-16 sm:h-16 rounded-2xl border border-champagne/40 shadow-xs shrink-0"
-                                >
-                                <div class="min-w-0">
-                                    <span class="inline-block text-[10px] uppercase tracking-[0.18em] sm:tracking-[0.22em] text-grab font-semibold">
-                                        Untuk Pelanggan
-                                    </span>
-                                    <h2 class="font-serif text-2xl sm:text-3xl text-kopi leading-tight mt-0.5 whitespace-nowrap">
-                                        KAPAU 99
-                                    </h2>
-                                    <p class="text-[11px] sm:text-xs text-kopi-dim tabular-nums mt-0.5">
-                                        Android 7.0+ &middot; v{{ $customerApp['version'] }} &middot; {{ $customerApp['size_label'] }}
-                                    </p>
-                                </div>
+            <!-- Kartu Utama Aplikasi Terpadu -->
+            <article class="bg-kertas border border-garis rounded-2xl overflow-hidden shadow-xs">
+                <!-- Banner Atas + Tombol Unduh Utama -->
+                <div class="p-6 sm:p-10 bg-[#18130F] text-gading flex flex-col lg:flex-row lg:items-center justify-between gap-8">
+                    <div class="flex items-center gap-4 sm:gap-5">
+                        <img
+                            src="{{ asset('app-icons/kapau99-192.png') }}"
+                            alt="Ikon Aplikasi KAPAU 99"
+                            class="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl border border-[#C6A266]/55 shadow-md shrink-0"
+                        >
+                        <div class="space-y-1">
+                            <div class="flex flex-wrap items-center gap-2">
+                                <span class="px-2.5 py-0.5 rounded-full bg-[#C6A266]/20 border border-[#C6A266]/45 text-[#DEC08A] text-[10px] font-semibold uppercase tracking-[0.16em]">
+                                    All-in-One
+                                </span>
+                                <span class="text-[11px] text-gading/60 tabular-nums">
+                                    Android 7.0+ &middot; v{{ $app['version'] }} &middot; {{ $app['size_label'] }}
+                                </span>
                             </div>
-                            <span class="px-2.5 py-1 rounded-full bg-grab-soft border border-grab-border text-grab text-[10px] font-semibold uppercase tracking-[0.14em] shrink-0">
-                                Gratis
-                            </span>
+                            <h2 class="font-serif text-3xl sm:text-4xl text-gading leading-tight">
+                                KAPAU 99
+                            </h2>
+                            <p class="text-xs sm:text-sm text-gading/70 max-w-lg">
+                                Pelanggan &amp; Panel Pengelola dalam satu aplikasi ringan — navigasi &amp; tampilan otomatis menyesuaikan peran Anda.
+                            </p>
                         </div>
-
-                        <p class="text-sm text-kopi-muted leading-relaxed">
-                            Pengalaman lengkap situs KAPAU 99 dalam genggaman — pesan rendang, gulai tambusu, hingga dendeng batokok secepat pesan antar modern tanpa membuka browser.
-                        </p>
-
-                        <ul class="space-y-2.5 text-sm text-kopi border-t border-garis pt-5">
-                            <li class="flex items-start gap-2.5">
-                                <span class="w-1.5 h-1.5 rounded-full bg-champagne mt-2 shrink-0"></span>
-                                <span>Katalog menu lengkap dengan pilih porsi cepat, catatan dapur, dan keranjang tersimpan</span>
-                            </li>
-                            <li class="flex items-start gap-2.5">
-                                <span class="w-1.5 h-1.5 rounded-full bg-champagne mt-2 shrink-0"></span>
-                                <span>Reservasi 4 meja (4 kursi/meja) lengkap dengan denah ruang makan 2D</span>
-                            </li>
-                            <li class="flex items-start gap-2.5">
-                                <span class="w-1.5 h-1.5 rounded-full bg-champagne mt-2 shrink-0"></span>
-                                <span>Masuk cepat dengan akun Google atau verifikasi 2 langkah Gmail OTP</span>
-                            </li>
-                            <li class="flex items-start gap-2.5">
-                                <span class="w-1.5 h-1.5 rounded-full bg-champagne mt-2 shrink-0"></span>
-                                <span>Notifikasi otomatis di HP saat pesanan diproses dapur atau siap diambil</span>
-                            </li>
-                            <li class="flex items-start gap-2.5">
-                                <span class="w-1.5 h-1.5 rounded-full bg-champagne mt-2 shrink-0"></span>
-                                <span>Integrasi langsung WhatsApp konfirmasi &amp; peta rute Google Maps Puncak Cisarua</span>
-                            </li>
-                        </ul>
                     </div>
 
-                    <div class="space-y-3 pt-4 border-t border-garis">
-                        @if($customerApp['available'])
+                    <div class="flex flex-col sm:flex-row lg:flex-col gap-2.5 shrink-0 lg:min-w-[290px]">
+                        @if($app['available'])
                             <a
-                                href="{{ $customerApp['download_url'] }}"
-                                class="w-full inline-flex items-center justify-center gap-2.5 px-6 py-4 rounded-xl bg-marun hover:bg-[#581717] text-gading text-xs font-semibold uppercase tracking-[0.18em] transition-colors"
+                                href="{{ $app['download_url'] }}"
+                                class="inline-flex items-center justify-center gap-2.5 px-6 py-4 rounded-xl bg-[#C6A266] hover:bg-[#D5B57D] text-[#18130F] text-xs font-bold uppercase tracking-[0.16em] transition-colors"
                             >
-                                <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-                                <span>Unduh APK Pelanggan ({{ $customerApp['size_label'] }})</span>
+                                <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                                <span>Unduh APK ({{ $app['size_label'] }})</span>
                             </a>
                         @else
-                            <div class="w-full px-5 py-3.5 rounded-xl bg-krem border border-garis text-center text-xs text-kopi-muted">
-                                Paket APK sedang dipersiapkan. Gunakan tombol Pasang Versi Web di bawah.
+                            <div class="px-5 py-3.5 rounded-xl bg-white/10 border border-white/15 text-center text-xs text-gading/75">
+                                Paket APK sedang disiapkan.
                             </div>
                         @endif
 
                         <button
                             type="button"
                             x-on:click="installPwa()"
-                            class="w-full inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl border border-garis-kuat bg-white hover:border-kopi text-kopi text-xs font-medium transition-colors cursor-pointer"
+                            class="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl border border-gading/20 bg-white/5 hover:border-[#C6A266]/60 text-gading text-xs font-medium transition-colors cursor-pointer"
                         >
-                            <span x-text="pwaInstalled ? 'Terpasang di Layar Utama' : 'Pasang Tanpa APK (iPhone / Chrome Web App)'"></span>
+                            <span x-text="pwaInstalled ? 'Terpasang di Layar Utama' : 'Pasang Tanpa APK (iPhone / Web App)'"></span>
                         </button>
                     </div>
-                </article>
+                </div>
 
-                <!-- 2. Aplikasi Admin / Pengelola -->
-                <article class="bg-[#18130F] text-gading border border-[#2F251D] rounded-2xl p-7 sm:p-9 flex flex-col justify-between gap-8 shadow-sm">
-                    <div class="space-y-6">
-                        <div class="flex items-start justify-between gap-2.5 sm:gap-4">
-                            <div class="flex items-center gap-3 sm:gap-4 min-w-0">
-                                <img
-                                    src="{{ asset('app-icons/kapau99-admin-192.png') }}"
-                                    alt="Ikon Aplikasi KAPAU 99 Admin"
-                                    class="w-13 h-13 sm:w-16 sm:h-16 rounded-2xl border border-[#C6A266]/45 shadow-xs shrink-0"
-                                >
-                                <div class="min-w-0">
-                                    <span class="inline-block text-[10px] uppercase tracking-[0.18em] sm:tracking-[0.22em] text-[#C6A266] font-semibold">
-                                        Pengelola &amp; Dapur
-                                    </span>
-                                    <h2 class="font-serif text-[1.4rem] sm:text-3xl text-gading leading-tight mt-0.5 whitespace-nowrap">
-                                        KAPAU 99 Admin
-                                    </h2>
-                                    <p class="text-[11px] sm:text-xs text-gading/55 tabular-nums mt-0.5">
-                                        Android 7.0+ &middot; v{{ $adminApp['version'] }} &middot; {{ $adminApp['size_label'] }}
-                                    </p>
-                                </div>
+                <!-- Dua Mode Fleksibel dalam 1 Aplikasi -->
+                <div class="grid grid-cols-1 md:grid-cols-2 divide-y md:divide-y-0 md:divide-x divide-garis">
+                    <!-- Mode Pelanggan -->
+                    <div class="p-6 sm:p-9 space-y-5">
+                        <div class="flex items-center justify-between gap-2">
+                            <div>
+                                <p class="text-[10px] uppercase tracking-[0.24em] text-grab font-semibold">Mode Pelanggan</p>
+                                <h3 class="font-serif text-2xl sm:text-3xl text-kopi mt-0.5">Pesan &amp; Reservasi Cepat</h3>
                             </div>
-                            <span class="px-2.5 py-1 rounded-full bg-[#C6A266]/15 border border-[#C6A266]/40 text-[#DEC08A] text-[10px] font-semibold uppercase tracking-[0.14em] shrink-0">
-                                Notif Live
+                            <span class="px-2.5 py-1 rounded-full bg-grab-soft border border-grab-border text-grab text-[10px] font-semibold uppercase tracking-[0.14em] shrink-0">
+                                Umum
                             </span>
                         </div>
 
-                        <p class="text-sm text-gading/70 leading-relaxed">
-                            Seluruh kendali Executive Suite persis seperti versi web desktop — kini dilengkapi sistem pemantau latar belakang Android agar setiap pesanan masuk langsung berbunyi di HP admin.
-                        </p>
-
-                        <ul class="space-y-2.5 text-sm text-gading/85 border-t border-gading/12 pt-5">
+                        <ul class="space-y-3 text-sm text-kopi">
                             <li class="flex items-start gap-2.5">
-                                <span class="w-1.5 h-1.5 rounded-full bg-[#C6A266] mt-2 shrink-0"></span>
-                                <span><strong class="text-gading font-semibold">Notifikasi Pesanan Masuk Real-Time</strong> dengan bunyi &amp; getar, tetap aktif meski layar HP mati</span>
+                                <span class="w-1.5 h-1.5 rounded-full bg-champagne mt-2 shrink-0"></span>
+                                <span>Katalog hidangan lengkap ala pesan antar: tambah cepat, catatan dapur per menu, dan keranjang tersimpan</span>
                             </li>
                             <li class="flex items-start gap-2.5">
-                                <span class="w-1.5 h-1.5 rounded-full bg-[#C6A266] mt-2 shrink-0"></span>
-                                <span>Ikhtisar omzet harian, grafik pendapatan 7 hari, dan 5 hidangan terlaris</span>
+                                <span class="w-1.5 h-1.5 rounded-full bg-champagne mt-2 shrink-0"></span>
+                                <span>Reservasi 4 meja (4 kursi/meja) lengkap dengan denah ruang makan 2D interaktif</span>
                             </li>
                             <li class="flex items-start gap-2.5">
-                                <span class="w-1.5 h-1.5 rounded-full bg-[#C6A266] mt-2 shrink-0"></span>
-                                <span>Kelola pesanan &amp; ubah status dapur (Baru, Diproses, Siap, Selesai) dalam 1 ketukan</span>
+                                <span class="w-1.5 h-1.5 rounded-full bg-champagne mt-2 shrink-0"></span>
+                                <span>Masuk langsung dengan akun Google atau verifikasi 2 langkah Gmail OTP &amp; Lupa Kata Sandi</span>
                             </li>
                             <li class="flex items-start gap-2.5">
-                                <span class="w-1.5 h-1.5 rounded-full bg-[#C6A266] mt-2 shrink-0"></span>
-                                <span>Tambah/edit menu &amp; unggah foto hidangan langsung dari galeri HP</span>
+                                <span class="w-1.5 h-1.5 rounded-full bg-champagne mt-2 shrink-0"></span>
+                                <span>Notifikasi otomatis di HP ketika pesanan sedang dimasak dapur atau siap diambil</span>
                             </li>
                             <li class="flex items-start gap-2.5">
-                                <span class="w-1.5 h-1.5 rounded-full bg-[#C6A266] mt-2 shrink-0"></span>
-                                <span>Kelola reservasi tamu, 4 meja ruang makan, jam buka, dan pengaturan toko lengkap</span>
+                                <span class="w-1.5 h-1.5 rounded-full bg-champagne mt-2 shrink-0"></span>
+                                <span>Terhubung langsung ke WhatsApp konfirmasi &amp; peta rute Google Maps Puncak Cisarua</span>
                             </li>
                         </ul>
                     </div>
 
-                    <div class="space-y-3 pt-4 border-t border-gading/12">
-                        @if($adminApp['available'])
-                            <a
-                                href="{{ $adminApp['download_url'] }}"
-                                class="w-full inline-flex items-center justify-center gap-2.5 px-6 py-4 rounded-xl bg-[#C6A266] hover:bg-[#D5B57D] text-[#18130F] text-xs font-bold uppercase tracking-[0.18em] transition-colors"
-                            >
-                                <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-                                <span>Unduh APK Admin ({{ $adminApp['size_label'] }})</span>
-                            </a>
-                        @else
-                            <div class="w-full px-5 py-3.5 rounded-xl bg-white/6 border border-white/12 text-center text-xs text-gading/70">
-                                Paket APK Admin sedang dipersiapkan.
+                    <!-- Mode Pengelola / Admin -->
+                    <div class="p-6 sm:p-9 bg-[#FAF6EE]/65 space-y-5">
+                        <div class="flex items-center justify-between gap-2">
+                            <div>
+                                <p class="text-[10px] uppercase tracking-[0.24em] text-marun font-semibold">Mode Pengelola &amp; Dapur</p>
+                                <h3 class="font-serif text-2xl sm:text-3xl text-kopi mt-0.5">Executive Suite + Alarm Order</h3>
                             </div>
-                        @endif
+                            <span class="px-2.5 py-1 rounded-full bg-marun/10 border border-marun/25 text-marun text-[10px] font-semibold uppercase tracking-[0.14em] shrink-0">
+                                Notif Live
+                            </span>
+                        </div>
 
-                        <a
-                            href="{{ route('admin.login') }}"
-                            class="w-full inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl border border-gading/18 bg-white/5 hover:border-[#C6A266]/60 text-gading text-xs font-medium transition-colors"
-                        >
-                            <span>Buka Panel Admin di Browser &rarr;</span>
-                        </a>
+                        <ul class="space-y-3 text-sm text-kopi">
+                            <li class="flex items-start gap-2.5">
+                                <span class="w-1.5 h-1.5 rounded-full bg-marun mt-2 shrink-0"></span>
+                                <span><strong>Notifikasi Pesanan Masuk Real-Time</strong> berbunyi &amp; bergetar di HP — tetap aktif walau berpindah ke menu pelanggan atau layar HP terkunci</span>
+                            </li>
+                            <li class="flex items-start gap-2.5">
+                                <span class="w-1.5 h-1.5 rounded-full bg-marun mt-2 shrink-0"></span>
+                                <span>Beralih fleksibel antara situs publik dan Panel Pengelola dalam 1 aplikasi tanpa pindah APK</span>
+                            </li>
+                            <li class="flex items-start gap-2.5">
+                                <span class="w-1.5 h-1.5 rounded-full bg-marun mt-2 shrink-0"></span>
+                                <span>Ikhtisar omzet harian, grafik 7 hari, 5 hidangan terlaris, dan ubah status pesanan dalam 1 ketukan</span>
+                            </li>
+                            <li class="flex items-start gap-2.5">
+                                <span class="w-1.5 h-1.5 rounded-full bg-marun mt-2 shrink-0"></span>
+                                <span>Tambah/ubah menu &amp; unggah foto hidangan langsung dari galeri HP, kelola reservasi, 4 meja, dan pengaturan toko</span>
+                            </li>
+                            <li class="flex items-start gap-2.5">
+                                <span class="w-1.5 h-1.5 rounded-full bg-marun mt-2 shrink-0"></span>
+                                <span>Akses aman: cukup ketuk menu <strong>Pengelola</strong> di bagian bawah/menu, lalu masuk dengan akun admin Anda</span>
+                            </li>
+                        </ul>
                     </div>
-                </article>
-            </div>
+                </div>
+            </article>
 
             <!-- Panduan Instalasi 3 Langkah Ringkas -->
             <div class="bg-kertas border border-garis rounded-2xl p-7 sm:p-10 space-y-6">
                 <div class="border-b border-garis pb-5">
                     <p class="text-[10px] uppercase tracking-[0.26em] text-champagne-dark font-semibold">Panduan Singkat Android</p>
-                    <h2 class="font-serif text-2xl sm:text-3xl text-kopi mt-1">Cara Memasang File .APK di HP</h2>
+                    <h2 class="font-serif text-2xl sm:text-3xl text-kopi mt-1">Cara Memasang KAPAU99.apk di HP</h2>
                 </div>
 
                 <div class="grid grid-cols-1 md:grid-cols-3 gap-6 text-sm">
                     <div class="space-y-2">
                         <span class="inline-flex items-center justify-center w-8 h-8 rounded-full bg-gading border border-champagne/60 font-serif text-base font-semibold text-kopi">1</span>
-                        <h3 class="font-semibold text-kopi">Unduh File .APK</h3>
+                        <h3 class="font-semibold text-kopi">Unduh KAPAU99.apk</h3>
                         <p class="text-xs text-kopi-muted leading-relaxed">
-                            Ketuk tombol <strong>Unduh APK</strong> di atas. Jika muncul peringatan Chrome tentang file APK, pilih <em>Tetap Download</em>.
+                            Ketuk tombol <strong>Unduh APK</strong> di atas. Jika Chrome menampilkan konfirmasi keamanan APK, pilih <em>Tetap Download</em>.
                         </p>
                     </div>
                     <div class="space-y-2">
                         <span class="inline-flex items-center justify-center w-8 h-8 rounded-full bg-gading border border-champagne/60 font-serif text-base font-semibold text-kopi">2</span>
                         <h3 class="font-semibold text-kopi">Izinkan &amp; Pasang</h3>
                         <p class="text-xs text-kopi-muted leading-relaxed">
-                            Buka file <code>KAPAU99-*.apk</code> yang selesai diunduh, aktifkan izin <em>Instal aplikasi tidak dikenal</em> untuk browser Anda, lalu tekan <strong>Instal</strong>.
+                            Buka file <code>KAPAU99.apk</code> yang selesai diunduh, aktifkan izin <em>Instal aplikasi tidak dikenal</em> untuk browser, lalu tekan <strong>Instal</strong>.
                         </p>
                     </div>
                     <div class="space-y-2">
                         <span class="inline-flex items-center justify-center w-8 h-8 rounded-full bg-gading border border-champagne/60 font-serif text-base font-semibold text-kopi">3</span>
-                        <h3 class="font-semibold text-kopi">Aktifkan Notifikasi</h3>
+                        <h3 class="font-semibold text-kopi">Izinkan Notifikasi</h3>
                         <p class="text-xs text-kopi-muted leading-relaxed">
-                            Saat pertama kali dibuka, tekan <strong>Izinkan Notifikasi</strong> agar setiap pesanan masuk atau perubahan status langsung muncul dan berbunyi di HP.
+                            Tekan <strong>Izinkan Notifikasi</strong> saat aplikasi dibuka agar pelanggan mendapat update status pesanan dan admin menerima alarm pesanan baru secara langsung.
                         </p>
                     </div>
                 </div>

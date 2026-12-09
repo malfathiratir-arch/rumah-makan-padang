@@ -526,14 +526,16 @@ class Kapau99Test extends TestCase
     {
         $this->get('/aplikasi')
             ->assertOk()
-            ->assertSee('KAPAU 99 Admin')
-            ->assertSee('Unduh APK Pelanggan')
-            ->assertSee('Unduh APK Admin');
+            ->assertSee('All-in-One')
+            ->assertSee('Unduh APK')
+            ->assertSee('Mode Pelanggan')
+            ->assertSee('Mode Pengelola');
 
-        $pelanggan = $this->get('/unduh/apk/pelanggan')->assertOk();
-        $this->assertStringContainsString('application/vnd.android.package-archive', (string) $pelanggan->headers->get('Content-Type'));
+        $unified = $this->get('/unduh/apk')->assertOk();
+        $this->assertStringContainsString('application/vnd.android.package-archive', (string) $unified->headers->get('Content-Type'));
 
-        $admin = $this->get('/unduh/apk/admin')->assertOk();
-        $this->assertStringContainsString('application/vnd.android.package-archive', (string) $admin->headers->get('Content-Type'));
+        // Backward-compatible URLs tetap mengunduh APK terpadu
+        $legacyAdmin = $this->get('/unduh/apk/admin')->assertOk();
+        $this->assertStringContainsString('application/vnd.android.package-archive', (string) $legacyAdmin->headers->get('Content-Type'));
     }
 }

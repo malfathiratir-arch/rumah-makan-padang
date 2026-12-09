@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- Customer Light Luxury Palette -->
     <color name="k99_bg">#FAF7F2</color>
     <color name="k99_surface">#FFFFFF</color>
     <color name="k99_nav_bg">#FAF7F2</color>
@@ -12,4 +13,11 @@
     <color name="k99_text_primary">#2B2118</color>
     <color name="k99_text_muted">#7A6B5D</color>
     <color name="k99_status_bar">#FAF7F2</color>
+
+    <!-- Admin Espresso Suite Palette (Dynamic Runtime Switch) -->
+    <color name="k99_admin_bg">#18130F</color>
+    <color name="k99_admin_nav_active">#C6A266</color>
+    <color name="k99_admin_nav_inactive">#968A7E</color>
+    <color name="k99_admin_nav_indicator">#2B221B</color>
+    <color name="k99_admin_divider">#2E251D</color>
 </resources>

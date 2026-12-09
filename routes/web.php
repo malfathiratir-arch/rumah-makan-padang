@@ -21,7 +21,7 @@ Route::get('/', [HomeController::class, 'index'])->name('home');
 Route::get('/menu', [PageController::class, 'menu'])->name('menu.index');
 Route::get('/reservasi', [PageController::class, 'reservation'])->name('reservation.index');
 Route::get('/aplikasi', [AppDownloadController::class, 'index'])->name('apps.index');
-Route::get('/unduh/apk/{variant}', [AppDownloadController::class, 'download'])
+Route::get('/unduh/apk/{variant?}', [AppDownloadController::class, 'download'])
     ->whereIn('variant', ['pelanggan', 'admin'])
     ->name('apps.download');
 

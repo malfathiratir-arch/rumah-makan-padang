@@ -89,12 +89,12 @@
                     class="flex items-center justify-center gap-2 py-2.5 rounded-xl bg-[#C6A266]/15 border border-[#C6A266]/45 text-[#DEC08A] hover:bg-[#C6A266] hover:text-[#18130F] font-semibold transition-colors"
                 >
                     <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-                    <span>Aplikasi Admin (.APK)</span>
+                    <span>Unduh Aplikasi (.APK)</span>
                 </a>
-                <a href="{{ route('home') }}" target="_blank" rel="noopener" class="block py-2.5 rounded-xl border border-gading/18 bg-white/5 text-gading hover:border-[#C6A266]/60 hover:text-[#C6A266] text-center font-medium transition-colors">
-                    Lihat Situs Publik &nearr;
+                <a href="{{ route('home') }}" class="block py-2.5 rounded-xl border border-gading/18 bg-white/5 text-gading hover:border-[#C6A266]/60 hover:text-[#C6A266] text-center font-medium transition-colors">
+                    Lihat Situs Publik &rarr;
                 </a>
-                <form method="POST" action="{{ route('admin.logout') }}">
+                <form method="POST" action="{{ route('admin.logout') }}" onsubmit="window.KapauAdminBridge && window.KapauAdminBridge.clearDeviceToken && window.KapauAdminBridge.clearDeviceToken()">
                     @csrf
                     <button type="submit" class="w-full py-2 text-[11px] text-gading/50 hover:text-gading uppercase tracking-[0.2em] transition-colors cursor-pointer">
                         Keluar Panel
@@ -134,12 +134,12 @@
                 </div>
                 <div class="pt-5 border-t border-gading/10 space-y-2.5 text-xs">
                     <a x-show="!isNativeAdminApp" href="{{ route('apps.index') }}" class="block py-2.5 text-center rounded-xl bg-[#C6A266]/15 border border-[#C6A266]/45 text-[#DEC08A] font-semibold">
-                        Unduh APK Admin
+                        Unduh Aplikasi (.APK)
                     </a>
-                    <a href="{{ route('home') }}" target="_blank" rel="noopener" class="block py-2.5 text-center rounded-xl border border-gading/20 bg-white/5 text-gading">
-                        Situs Publik &nearr;
+                    <a href="{{ route('home') }}" class="block py-2.5 text-center rounded-xl border border-gading/20 bg-white/5 text-gading">
+                        Beralih ke Situs Pelanggan &rarr;
                     </a>
-                    <form method="POST" action="{{ route('admin.logout') }}">
+                    <form method="POST" action="{{ route('admin.logout') }}" onsubmit="window.KapauAdminBridge && window.KapauAdminBridge.clearDeviceToken && window.KapauAdminBridge.clearDeviceToken()">
                         @csrf
                         <button type="submit" class="w-full py-2 text-[11px] uppercase tracking-[0.2em] text-gading/50 hover:text-gading">Keluar</button>
                     </form>

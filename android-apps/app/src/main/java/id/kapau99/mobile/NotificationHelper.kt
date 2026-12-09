@@ -36,14 +36,10 @@ object NotificationHelper {
 
         val ordersChannel = NotificationChannel(
             CHANNEL_ORDERS,
-            if (BuildConfig.IS_ADMIN_APP) "Pesanan & Reservasi Masuk" else "Status Pesanan KAPAU 99",
+            "Pesanan & Status KAPAU 99",
             NotificationManager.IMPORTANCE_HIGH
         ).apply {
-            description = if (BuildConfig.IS_ADMIN_APP) {
-                "Notifikasi langsung berbunyi & bergetar setiap ada pesanan atau reservasi pelanggan baru."
-            } else {
-                "Pemberitahuan otomatis saat dapur memproses atau menyiapkan pesanan Anda."
-            }
+            description = "Notifikasi berbunyi & bergetar untuk pesanan baru (pengelola) dan pembaruan status pesanan (pelanggan)."
             enableVibration(true)
             vibrationPattern = longArrayOf(0L, 280L, 120L, 280L)
             enableLights(true)
@@ -51,17 +47,15 @@ object NotificationHelper {
         }
         manager.createNotificationChannel(ordersChannel)
 
-        if (BuildConfig.IS_ADMIN_APP) {
-            val monitorChannel = NotificationChannel(
-                CHANNEL_MONITOR,
-                "Pemantau Latar Pesanan",
-                NotificationManager.IMPORTANCE_MIN
-            ).apply {
-                description = "Menjaga pemantau pesanan baru KAPAU 99 tetap aktif di latar belakang."
-                setShowBadge(false)
-            }
-            manager.createNotificationChannel(monitorChannel)
+        val monitorChannel = NotificationChannel(
+            CHANNEL_MONITOR,
+            "Pemantau Pesanan Pengelola",
+            NotificationManager.IMPORTANCE_MIN
+        ).apply {
+            description = "Aktif otomatis hanya ketika masuk sebagai Pengelola/Admin untuk memantau pesanan masuk."
+            setShowBadge(false)
         }
+        manager.createNotificationChannel(monitorChannel)
     }
 
     fun saveAdminPollingState(context: Context, token: String, latestOrderId: Long, latestRsvId: Long) {
@@ -74,6 +68,13 @@ object NotificationHelper {
             editor.putLong(KEY_LAST_RSV_ID, latestRsvId.coerceAtLeast(0L))
         }
         editor.apply()
+    }
+
+    fun clearAdminPollingState(context: Context) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .edit()
+            .remove(KEY_DEVICE_TOKEN)
+            .apply()
     }
 
     fun getAdminToken(context: Context): String? =

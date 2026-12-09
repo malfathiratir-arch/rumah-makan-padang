@@ -25,7 +25,7 @@
                 Atur Meja
             </a>
             <a x-show="!isNativeAdminApp" href="{{ route('apps.index') }}" class="px-4 py-2.5 rounded-xl bg-white/8 hover:bg-white/14 border border-[#C6A266]/45 text-[#DEC08A] text-xs font-semibold transition-colors">
-                Unduh APK Admin
+                Unduh Aplikasi (.APK)
             </a>
         </div>
     </section>
