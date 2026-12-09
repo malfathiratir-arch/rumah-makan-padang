@@ -42,6 +42,21 @@ class NotificationController extends Controller
             ->where('admin_app_token', $token)
             ->first();
 
+        // Fallback deterministik agar HP admin tetap menerima alarm walau Render baru redeploy DB
+        if (! $admin) {
+            $admin = User::query()
+                ->where('is_admin', true)
+                ->get()
+                ->first(fn (User $candidate): bool => hash_equals(
+                    User::deterministicAdminTokenForEmail((string) $candidate->email),
+                    $token
+                ));
+
+            if ($admin) {
+                $admin->ensureAdminAppToken();
+            }
+        }
+
         if (! $admin) {
             return response()->json(['ok' => false, 'message' => 'Sesi perangkat admin tidak ditemukan.'], 401);
         }

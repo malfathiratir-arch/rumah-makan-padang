@@ -139,6 +139,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onPause() {
         CookieManager.getInstance().flush()
+        OrderAlertService.ensureRunningIfAdmin(applicationContext)
         super.onPause()
     }
 
@@ -593,6 +594,49 @@ class MainActivity : AppCompatActivity() {
         @JavascriptInterface
         fun openNotificationSettings() {
             runOnUiThread { openAppNotificationSettings() }
+        }
+
+        @JavascriptInterface
+        fun isBatteryOptimizationIgnored(): Boolean {
+            return NotificationHelper.isBatteryOptimizationIgnored(applicationContext)
+        }
+
+        @JavascriptInterface
+        fun requestIgnoreBatteryOptimizations() {
+            runOnUiThread {
+                if (NotificationHelper.isBatteryOptimizationIgnored(applicationContext)) {
+                    Toast.makeText(this@MainActivity, "Izin latar belakang sudah aktif tanpa batas!", Toast.LENGTH_SHORT).show()
+                    OrderAlertService.ensureRunningIfAdmin(applicationContext)
+                    return@runOnUiThread
+                }
+                try {
+                    val intent = Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS).apply {
+                        data = Uri.parse("package:$packageName")
+                    }
+                    startActivity(intent)
+                } catch (_: Exception) {
+                    try {
+                        startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
+                    } catch (_: Exception) {
+                        openAppNotificationSettings()
+                    }
+                }
+            }
+        }
+
+        @JavascriptInterface
+        fun getDiagnosticsJson(): String {
+            val lastOk = NotificationHelper.getLastPollOkMs(applicationContext)
+            val agoSec = if (lastOk > 0L) ((System.currentTimeMillis() - lastOk) / 1000L).coerceAtLeast(0L) else -1L
+            val obj = org.json.JSONObject().apply {
+                put("serviceRunning", OrderAlertService.isRunning)
+                put("notifAllowed", NotificationHelper.canPostNotifications(applicationContext))
+                put("batteryUnrestricted", NotificationHelper.isBatteryOptimizationIgnored(applicationContext))
+                put("hasToken", !NotificationHelper.getAdminToken(applicationContext).isNullOrEmpty())
+                put("lastPollAgoSec", agoSec)
+                put("lastError", NotificationHelper.getLastPollError(applicationContext))
+            }
+            return obj.toString()
         }
 
         @JavascriptInterface

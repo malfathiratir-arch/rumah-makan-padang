@@ -11,8 +11,8 @@ android {
         applicationId = "id.kapau99.app"
         minSdk = 24
         targetSdk = 35
-        versionCode = 2
-        versionName = "1.1.0"
+        versionCode = 3
+        versionName = "1.2.0"
 
         buildConfigField("String", "BASE_URL", "\"https://kapau99.onrender.com\"")
         resValue("string", "app_name", "KAPAU 99")

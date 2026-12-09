@@ -223,11 +223,11 @@
 
                             <!-- Status Izin Notifikasi Browser / Android -->
                             <div class="px-4 py-2.5 bg-[#FAF8F4] border-b border-garis flex items-center justify-between gap-2 text-[11px]">
-                                <template x-if="isNativeAdminApp && nativeNotifAllowed">
+                                <template x-if="isNativeAdminApp && nativeNotifAllowed && nativeBatteryUnrestricted">
                                     <div class="flex items-center justify-between w-full gap-2">
                                         <span class="inline-flex items-center gap-1.5 text-grab font-semibold">
                                             <span class="w-2 h-2 rounded-full bg-grab"></span>
-                                            Notif &amp; Bunyi HP Aktif (24 Jam)
+                                            <span x-text="nativeLastPollSec >= 0 ? ('Alarm Latar Aktif · Cek ' + nativeLastPollSec + ' dtk lalu') : 'Alarm Latar HP Aktif (24 Jam)'"></span>
                                         </span>
                                         <button
                                             type="button"
@@ -238,12 +238,12 @@
                                         </button>
                                     </div>
                                 </template>
-                                <template x-if="isNativeAdminApp && !nativeNotifAllowed">
+                                <template x-if="isNativeAdminApp && (!nativeNotifAllowed || !nativeBatteryUnrestricted)">
                                     <div class="flex items-center justify-between w-full gap-2">
-                                        <span class="text-marun font-semibold">Izin notifikasi HP belum aktif!</span>
+                                        <span class="text-marun font-semibold" x-text="!nativeNotifAllowed ? 'Izin notifikasi HP belum aktif!' : 'Penghemat baterai masih membatasi alarm!'"></span>
                                         <button
                                             type="button"
-                                            x-on:click="requestNativeNotifPermission()"
+                                            x-on:click="!nativeNotifAllowed ? requestNativeNotifPermission() : requestNativeBatteryUnrestricted()"
                                             class="px-2.5 py-1 rounded-lg bg-marun text-gading text-[10px] font-bold cursor-pointer shrink-0"
                                         >
                                             Aktifkan
@@ -311,6 +311,40 @@
             </header>
 
             <main class="flex-1 p-4 sm:p-8 lg:p-10 max-w-7xl w-full mx-auto space-y-7 sm:space-y-8">
+                <!-- Banner 1-Ketuk Izin Latar Belakang HP (Hanya Muncul di APK jika Baterai Masih Dibatasi) -->
+                <div
+                    x-show="isNativeAdminApp && (!nativeNotifAllowed || !nativeBatteryUnrestricted)"
+                    x-cloak
+                    class="rounded-2xl border border-[#C6A266] bg-[#18130F] text-gading p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-sm"
+                >
+                    <div class="space-y-1">
+                        <p class="text-[10px] uppercase tracking-[0.22em] text-[#C6A266] font-bold">
+                            Wajib Aktifkan Agar HP Berbunyi Saat Aplikasi Ditutup
+                        </p>
+                        <p class="text-xs sm:text-sm text-gading/85 leading-relaxed">
+                            HP Android membatasi aplikasi di latar belakang secara bawaan. Ketuk tombol di samping lalu pilih <strong>Izinkan</strong> agar alarm pesanan langsung berbunyi &amp; bergetar walau layar mati.
+                        </p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2 shrink-0">
+                        <button
+                            x-show="!nativeNotifAllowed"
+                            type="button"
+                            x-on:click="requestNativeNotifPermission()"
+                            class="px-4 py-2.5 rounded-xl bg-marun hover:bg-[#8A2626] text-gading text-xs font-bold cursor-pointer"
+                        >
+                            1. Izinkan Notifikasi
+                        </button>
+                        <button
+                            x-show="!nativeBatteryUnrestricted"
+                            type="button"
+                            x-on:click="requestNativeBatteryUnrestricted()"
+                            class="px-4 py-2.5 rounded-xl bg-[#C6A266] hover:bg-[#D5B57D] text-[#18130F] text-xs font-bold cursor-pointer"
+                        >
+                            Izinkan Berjalan di Latar Belakang
+                        </button>
+                    </div>
+                </div>
+
                 @if(session('status'))
                     <div class="rounded-xl border border-grab-border bg-grab-soft px-5 py-3.5 text-sm text-grab-hover font-medium">
                         {{ session('status') }}
@@ -393,6 +427,8 @@
                 browserPerm: ('Notification' in window) ? Notification.permission : 'unsupported',
                 isNativeAdminApp: Boolean(window.KapauAdminBridge),
                 nativeNotifAllowed: Boolean(window.KapauAdminBridge && typeof window.KapauAdminBridge.isNotificationAllowed === 'function' ? window.KapauAdminBridge.isNotificationAllowed() : true),
+                nativeBatteryUnrestricted: Boolean(window.KapauAdminBridge && typeof window.KapauAdminBridge.isBatteryOptimizationIgnored === 'function' ? window.KapauAdminBridge.isBatteryOptimizationIgnored() : true),
+                nativeLastPollSec: -1,
 
                 init() {
                     try {
@@ -406,6 +442,10 @@
 
                     this.refreshNativeNotifState();
                     this.poll(true);
+                    window.addEventListener('focus', () => this.refreshNativeNotifState());
+                    document.addEventListener('visibilitychange', () => {
+                        if (!document.hidden) this.refreshNativeNotifState();
+                    });
                     setInterval(() => {
                         this.refreshNativeNotifState();
                         this.poll(false);
@@ -413,15 +453,35 @@
                 },
 
                 refreshNativeNotifState() {
-                    if (this.isNativeAdminApp && typeof window.KapauAdminBridge.isNotificationAllowed === 'function') {
-                        try { this.nativeNotifAllowed = Boolean(window.KapauAdminBridge.isNotificationAllowed()); } catch (e) {}
-                    }
+                    if (!this.isNativeAdminApp) return;
+                    try {
+                        if (typeof window.KapauAdminBridge.getDiagnosticsJson === 'function') {
+                            const diag = JSON.parse(window.KapauAdminBridge.getDiagnosticsJson());
+                            this.nativeNotifAllowed = Boolean(diag.notifAllowed);
+                            this.nativeBatteryUnrestricted = Boolean(diag.batteryUnrestricted);
+                            this.nativeLastPollSec = typeof diag.lastPollAgoSec === 'number' ? diag.lastPollAgoSec : -1;
+                            return;
+                        }
+                        if (typeof window.KapauAdminBridge.isNotificationAllowed === 'function') {
+                            this.nativeNotifAllowed = Boolean(window.KapauAdminBridge.isNotificationAllowed());
+                        }
+                        if (typeof window.KapauAdminBridge.isBatteryOptimizationIgnored === 'function') {
+                            this.nativeBatteryUnrestricted = Boolean(window.KapauAdminBridge.isBatteryOptimizationIgnored());
+                        }
+                    } catch (e) {}
                 },
 
                 requestNativeNotifPermission() {
                     if (this.isNativeAdminApp && typeof window.KapauAdminBridge.requestNotificationPermission === 'function') {
                         window.KapauAdminBridge.requestNotificationPermission();
                         setTimeout(() => this.refreshNativeNotifState(), 1500);
+                    }
+                },
+
+                requestNativeBatteryUnrestricted() {
+                    if (this.isNativeAdminApp && typeof window.KapauAdminBridge.requestIgnoreBatteryOptimizations === 'function') {
+                        window.KapauAdminBridge.requestIgnoreBatteryOptimizations();
+                        setTimeout(() => this.refreshNativeNotifState(), 2000);
                     }
                 },
 
@@ -537,11 +597,11 @@
 
                         const latestOrd = Number(data.latest_order_id || 0);
                         const latestRsv = Number(data.latest_reservation_id || 0);
-                        if (this.lastOrderId < 0 || latestOrd > this.lastOrderId) {
+                        if (this.lastOrderId < 0 || latestOrd > this.lastOrderId || latestOrd < this.lastOrderId) {
                             this.lastOrderId = latestOrd;
                             try { localStorage.setItem('k99_admin_last_order_id', String(this.lastOrderId)); } catch (e) {}
                         }
-                        if (this.lastReservationId < 0 || latestRsv > this.lastReservationId) {
+                        if (this.lastReservationId < 0 || latestRsv > this.lastReservationId || latestRsv < this.lastReservationId) {
                             this.lastReservationId = latestRsv;
                             try { localStorage.setItem('k99_admin_last_rsv_id', String(this.lastReservationId)); } catch (e) {}
                         }

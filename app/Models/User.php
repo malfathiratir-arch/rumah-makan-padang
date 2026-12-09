@@ -34,12 +34,23 @@ class User extends Authenticatable
 
     public function ensureAdminAppToken(): string
     {
-        if (blank($this->admin_app_token)) {
+        $deterministic = self::deterministicAdminTokenForEmail((string) $this->email);
+
+        if ($this->admin_app_token !== $deterministic) {
             $this->forceFill([
-                'admin_app_token' => 'k99adm_'.Str::random(56),
+                'admin_app_token' => $deterministic,
             ])->save();
         }
 
-        return (string) $this->admin_app_token;
+        return $deterministic;
+    }
+
+    public static function deterministicAdminTokenForEmail(string $email): string
+    {
+        return 'k99adm_'.substr(
+            hash_hmac('sha256', 'kapau99-admin-poll:'.strtolower(trim($email)), (string) config('app.key')),
+            0,
+            48
+        );
     }
 }

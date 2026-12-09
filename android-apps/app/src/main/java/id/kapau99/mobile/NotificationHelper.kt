@@ -13,6 +13,7 @@ import android.media.AudioManager
 import android.media.RingtoneManager
 import android.media.ToneGenerator
 import android.os.Build
+import android.os.PowerManager
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
@@ -21,17 +22,19 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 
 object NotificationHelper {
-    // Fresh channel ID v2 so Android registers loud HIGH-importance sound & vibration settings cleanly
-    const val CHANNEL_ORDERS = "kapau99_orders_loud_v2"
-    const val CHANNEL_MONITOR = "kapau99_monitor_status_v2"
+    // Channel v3: HIGH importance + loud ringtone + public lockscreen + vibration
+    const val CHANNEL_ORDERS = "kapau99_orders_alarm_v3"
+    const val CHANNEL_MONITOR = "kapau99_monitor_status_v3"
     const val EXTRA_TARGET_URL = "target_url"
 
     private const val PREFS = "kapau99_prefs"
     private const val KEY_DEVICE_TOKEN = "admin_device_token"
     private const val KEY_LAST_ORDER_ID = "last_notified_order_id"
     private const val KEY_LAST_RSV_ID = "last_notified_rsv_id"
+    private const val KEY_LAST_POLL_OK_MS = "last_poll_ok_ms"
+    private const val KEY_LAST_POLL_ERROR = "last_poll_error"
 
-    private val VIBRATION_PATTERN = longArrayOf(0L, 320L, 140L, 320L, 140L, 420L)
+    private val VIBRATION_PATTERN = longArrayOf(0L, 400L, 150L, 400L, 150L, 500L)
 
     fun ensureChannels(context: Context) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
@@ -45,10 +48,10 @@ object NotificationHelper {
 
         val ordersChannel = NotificationChannel(
             CHANNEL_ORDERS,
-            "Pesanan Masuk & Status KAPAU 99",
+            "Alarm Pesanan Masuk KAPAU 99",
             NotificationManager.IMPORTANCE_HIGH
         ).apply {
-            description = "Notifikasi berbunyi & bergetar setiap ada pesanan baru (pengelola) atau pembaruan status (pelanggan)."
+            description = "Notifikasi berbunyi keras & bergetar setiap ada pesanan baru atau pembaruan status."
             enableVibration(true)
             vibrationPattern = VIBRATION_PATTERN
             enableLights(true)
@@ -59,10 +62,10 @@ object NotificationHelper {
 
         val monitorChannel = NotificationChannel(
             CHANNEL_MONITOR,
-            "Pemantau Pesanan Pengelola",
+            "Pemantau Latar Pesanan (Admin)",
             NotificationManager.IMPORTANCE_LOW
         ).apply {
-            description = "Menjaga pemantau pesanan baru tetap aktif di HP pengelola."
+            description = "Menjaga pemantau pesanan baru KAPAU 99 tetap aktif walau aplikasi ditutup."
             setShowBadge(false)
             setSound(null, null)
             enableVibration(false)
@@ -73,10 +76,14 @@ object NotificationHelper {
     fun saveAdminPollingState(context: Context, token: String, latestOrderId: Long, latestRsvId: Long) {
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val editor = prefs.edit().putString(KEY_DEVICE_TOKEN, token)
-        if (!prefs.contains(KEY_LAST_ORDER_ID)) {
+        val prevOrder = prefs.getLong(KEY_LAST_ORDER_ID, -1L)
+        val prevRsv = prefs.getLong(KEY_LAST_RSV_ID, -1L)
+
+        // Set baseline on first init OR auto-recover if server DB was reset to lower IDs
+        if (prevOrder < 0L || (latestOrderId >= 0L && prevOrder > latestOrderId)) {
             editor.putLong(KEY_LAST_ORDER_ID, latestOrderId.coerceAtLeast(0L))
         }
-        if (!prefs.contains(KEY_LAST_RSV_ID)) {
+        if (prevRsv < 0L || (latestRsvId >= 0L && prevRsv > latestRsvId)) {
             editor.putLong(KEY_LAST_RSV_ID, latestRsvId.coerceAtLeast(0L))
         }
         editor.apply()
@@ -86,6 +93,7 @@ object NotificationHelper {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
             .edit()
             .remove(KEY_DEVICE_TOKEN)
+            .remove(KEY_LAST_POLL_ERROR)
             .apply()
     }
 
@@ -95,21 +103,47 @@ object NotificationHelper {
     fun getLastOrderId(context: Context): Long =
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getLong(KEY_LAST_ORDER_ID, -1L)
 
-    fun setLastOrderId(context: Context, id: Long) {
+    fun setLastOrderId(context: Context, id: Long, force: Boolean = false) {
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        if (id > prefs.getLong(KEY_LAST_ORDER_ID, -1L)) {
-            prefs.edit().putLong(KEY_LAST_ORDER_ID, id).apply()
+        if (force || id > prefs.getLong(KEY_LAST_ORDER_ID, -1L)) {
+            prefs.edit().putLong(KEY_LAST_ORDER_ID, id.coerceAtLeast(0L)).apply()
         }
     }
 
     fun getLastReservationId(context: Context): Long =
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getLong(KEY_LAST_RSV_ID, -1L)
 
-    fun setLastReservationId(context: Context, id: Long) {
+    fun setLastReservationId(context: Context, id: Long, force: Boolean = false) {
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        if (id > prefs.getLong(KEY_LAST_RSV_ID, -1L)) {
-            prefs.edit().putLong(KEY_LAST_RSV_ID, id).apply()
+        if (force || id > prefs.getLong(KEY_LAST_RSV_ID, -1L)) {
+            prefs.edit().putLong(KEY_LAST_RSV_ID, id.coerceAtLeast(0L)).apply()
         }
+    }
+
+    fun recordPollSuccess(context: Context) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .edit()
+            .putLong(KEY_LAST_POLL_OK_MS, System.currentTimeMillis())
+            .remove(KEY_LAST_POLL_ERROR)
+            .apply()
+    }
+
+    fun recordPollError(context: Context, message: String) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .edit()
+            .putString(KEY_LAST_POLL_ERROR, message.take(120))
+            .apply()
+    }
+
+    fun getLastPollOkMs(context: Context): Long =
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getLong(KEY_LAST_POLL_OK_MS, 0L)
+
+    fun getLastPollError(context: Context): String =
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY_LAST_POLL_ERROR, "") ?: ""
+
+    fun isBatteryOptimizationIgnored(context: Context): Boolean {
+        val pm = context.getSystemService(Context.POWER_SERVICE) as? PowerManager ?: return true
+        return pm.isIgnoringBatteryOptimizations(context.packageName)
     }
 
     fun canPostNotifications(context: Context): Boolean {
@@ -123,12 +157,22 @@ object NotificationHelper {
         return NotificationManagerCompat.from(context).areNotificationsEnabled()
     }
 
-    /**
-     * Explicitly plays the Android notification ringtone + tactile vibration so alerts are NEVER silent
-     * even on OEM ROMs (Xiaomi/Oppo/Vivo/Samsung) that mute foreground channel sounds.
-     */
+    fun wakeScreenBriefly(context: Context) {
+        try {
+            val pm = context.getSystemService(Context.POWER_SERVICE) as? PowerManager ?: return
+            @Suppress("DEPRECATION")
+            val wl = pm.newWakeLock(
+                PowerManager.SCREEN_DIM_WAKE_LOCK or PowerManager.ACQUIRE_CAUSES_WAKEUP,
+                "kapau99:order_wakeup"
+            )
+            wl.acquire(3500L)
+        } catch (_: Exception) {
+            // Safe ignore on restricted devices
+        }
+    }
+
     fun playAlertSoundAndVibrate(context: Context) {
-        // 1. Tactile vibration burst
+        // 1. Strong triple-burst tactile vibration
         try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                 val vm = context.getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as? VibratorManager
@@ -147,7 +191,7 @@ object NotificationHelper {
             // Ignore hardware without vibrator
         }
 
-        // 2. Audible native notification ringtone (or ToneGenerator fallback)
+        // 2. Audible native Android notification ringtone (or loud ToneGenerator fallback)
         try {
             val uri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
                 ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
@@ -169,7 +213,7 @@ object NotificationHelper {
 
         try {
             val tone = ToneGenerator(AudioManager.STREAM_NOTIFICATION, 100)
-            tone.startTone(ToneGenerator.TONE_PROP_BEEP2, 600)
+            tone.startTone(ToneGenerator.TONE_PROP_BEEP2, 700)
         } catch (_: Exception) {
             // Ignore audio focus error
         }
@@ -184,6 +228,7 @@ object NotificationHelper {
         playDirectAudio: Boolean = true
     ) {
         ensureChannels(context)
+        wakeScreenBriefly(context)
 
         if (playDirectAudio) {
             playAlertSoundAndVibrate(context)
@@ -217,7 +262,7 @@ object NotificationHelper {
             .setContentText(body)
             .setStyle(NotificationCompat.BigTextStyle().bigText(body))
             .setPriority(NotificationCompat.PRIORITY_MAX)
-            .setCategory(NotificationCompat.CATEGORY_MESSAGE)
+            .setCategory(NotificationCompat.CATEGORY_ALARM)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .setSound(ringtone)
             .setVibrate(VIBRATION_PATTERN)
