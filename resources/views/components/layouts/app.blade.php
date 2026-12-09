@@ -18,7 +18,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <meta name="apple-mobile-web-app-title" content="KAPAU 99">
     <link rel="manifest" href="{{ asset('manifest.webmanifest') }}">
-    <link rel="apple-touch-icon" href="{{ asset('icons/kapau99-192.png') }}">
+    <link rel="apple-touch-icon" href="{{ asset('app-icons/kapau99-192.png') }}">
 
     <meta property="og:type" content="website">
     <meta property="og:locale" content="id_ID">
@@ -120,7 +120,7 @@
                                     if (window.KapauCustomerBridge && typeof window.KapauCustomerBridge.notifyStatus === 'function') {
                                         window.KapauCustomerBridge.notifyStatus(String(order.id), title, body, '/pesan');
                                     } else if ('Notification' in window && Notification.permission === 'granted') {
-                                        new Notification(title, { body, icon: '/icons/kapau99-192.png' });
+                                        new Notification(title, { body, icon: '/app-icons/kapau99-192.png' });
                                     }
                                     changed = true;
                                 }

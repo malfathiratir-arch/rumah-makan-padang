@@ -1,9 +1,9 @@
-const CACHE_NAME = 'kapau99-shell-v1';
+const CACHE_NAME = 'kapau99-shell-v2';
 const STATIC_ASSETS = [
-    '/icons/kapau99-192.png',
-    '/icons/kapau99-512.png',
-    '/icons/kapau99-admin-192.png',
-    '/icons/kapau99-admin-512.png',
+    '/app-icons/kapau99-192.png',
+    '/app-icons/kapau99-512.png',
+    '/app-icons/kapau99-admin-192.png',
+    '/app-icons/kapau99-admin-512.png',
     '/favicon.svg',
 ];
 
@@ -49,7 +49,7 @@ self.addEventListener('fetch', (event) => {
     }
 
     // Cache-first for static icons & images
-    if (url.pathname.startsWith('/icons/') || url.pathname.startsWith('/images/')) {
+    if (url.pathname.startsWith('/app-icons/') || url.pathname.startsWith('/images/')) {
         event.respondWith(
             caches.match(req).then((cached) => {
                 if (cached) return cached;

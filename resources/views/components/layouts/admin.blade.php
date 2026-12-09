@@ -25,7 +25,7 @@
     <title>{{ $title }} — Pengelola KAPAU 99</title>
     <link rel="manifest" href="{{ asset('admin-manifest.webmanifest') }}">
     <link rel="icon" type="image/svg+xml" href="{{ asset('favicon.svg') }}">
-    <link rel="apple-touch-icon" href="{{ asset('icons/kapau99-admin-192.png') }}">
+    <link rel="apple-touch-icon" href="{{ asset('app-icons/kapau99-admin-192.png') }}">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Manrope:wght@300;400;500;600;700&display=swap" rel="stylesheet">
@@ -521,14 +521,14 @@
                             const reg = await navigator.serviceWorker.ready;
                             await reg.showNotification(title, {
                                 body,
-                                icon: '/icons/kapau99-admin-192.png',
-                                badge: '/icons/kapau99-admin-192.png',
+                                icon: '/app-icons/kapau99-admin-192.png',
+                                badge: '/app-icons/kapau99-admin-192.png',
                                 vibrate: [200, 100, 200],
                                 data: { url }
                             });
                             return;
                         }
-                        new Notification(title, { body, icon: '/icons/kapau99-admin-192.png' });
+                        new Notification(title, { body, icon: '/app-icons/kapau99-admin-192.png' });
                     } catch (e) {}
                 },
 

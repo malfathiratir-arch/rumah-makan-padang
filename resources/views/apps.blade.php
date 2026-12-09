@@ -50,7 +50,7 @@
                         <div class="flex items-start justify-between gap-2.5 sm:gap-4">
                             <div class="flex items-center gap-3 sm:gap-4 min-w-0">
                                 <img
-                                    src="{{ asset('icons/kapau99-192.png') }}"
+                                    src="{{ asset('app-icons/kapau99-192.png') }}"
                                     alt="Ikon Aplikasi KAPAU 99"
                                     class="w-13 h-13 sm:w-16 sm:h-16 rounded-2xl border border-champagne/40 shadow-xs shrink-0"
                                 >
@@ -130,7 +130,7 @@
                         <div class="flex items-start justify-between gap-2.5 sm:gap-4">
                             <div class="flex items-center gap-3 sm:gap-4 min-w-0">
                                 <img
-                                    src="{{ asset('icons/kapau99-admin-192.png') }}"
+                                    src="{{ asset('app-icons/kapau99-admin-192.png') }}"
                                     alt="Ikon Aplikasi KAPAU 99 Admin"
                                     class="w-13 h-13 sm:w-16 sm:h-16 rounded-2xl border border-[#C6A266]/45 shadow-xs shrink-0"
                                 >
