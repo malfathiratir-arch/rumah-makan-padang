@@ -153,7 +153,12 @@
                         </div>
 
                         <div>
-                            <label for="login_password" class="block text-xs font-semibold text-kopi mb-1.5">Kata Sandi</label>
+                            <div class="flex items-center justify-between mb-1.5">
+                                <label for="login_password" class="block text-xs font-semibold text-kopi">Kata Sandi</label>
+                                <a href="{{ route('password.forgot') }}" class="text-xs font-semibold text-grab hover:text-grab-hover transition-colors">
+                                    Lupa kata sandi?
+                                </a>
+                            </div>
                             <input
                                 id="login_password"
                                 type="password"
@@ -242,8 +247,11 @@
                         @error('password') <p class="text-xs text-marun">{{ $message }}</p> @enderror
 
                         <button type="submit" class="btn-grab w-full cursor-pointer">
-                            Daftar &amp; Lanjut Pesan
+                            Daftar &amp; Kirim Kode ke Gmail
                         </button>
+                        <p class="text-[11px] text-center text-kopi-dim">
+                            Verifikasi 2 langkah: kode 6 digit akan dikirim ke Gmail Anda sebelum mulai memesan.
+                        </p>
                     </form>
                 </div>
             </div>

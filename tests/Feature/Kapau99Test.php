@@ -4,7 +4,9 @@ namespace Tests\Feature;
 
 use App\Livewire\CheckoutFlow;
 use App\Livewire\MenuBrowser;
+use App\Mail\VerificationOtpMail;
 use App\Models\DiningTable;
+use App\Models\EmailOtp;
 use App\Models\MenuItem;
 use App\Models\Order;
 use App\Models\User;
@@ -16,7 +18,9 @@ use Database\Seeders\CategoryAndMenuSeeder;
 use Database\Seeders\SettingSeeder;
 use Database\Seeders\TableSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\ValidationException;
 use Livewire\Livewire;
 use Tests\TestCase;
@@ -46,25 +50,99 @@ class Kapau99Test extends TestCase
         $this->get('/reservasi')->assertOk()->assertSee('Denah Ruang Makan');
     }
 
-    public function test_customer_register_at_masuk_preserves_cart_and_redirects_to_pesan(): void
+    public function test_customer_register_at_masuk_requires_two_step_gmail_otp_verification(): void
     {
+        Mail::fake();
+
         $rendang = MenuItem::query()->where('slug', 'rendang-daging-kapau')->firstOrFail();
 
         $response = $this->withSession([
             'kapau99_cart' => [$rendang->id => ['quantity' => 2, 'note' => 'Kuah pisah']],
         ])->post('/daftar', [
             'name' => 'Fajar Nugroho',
-            'email' => 'fajar@example.com',
+            'email' => 'fajar@gmail.com',
             'password' => 'rahasia123',
             'password_confirmation' => 'rahasia123',
             'redirect' => '/pesan',
         ]);
 
-        $response->assertRedirect('/pesan');
+        // Langkah 1 -> diarahkan ke Langkah 2 (/verifikasi-email)
+        $response->assertRedirect('/verifikasi-email');
         $this->assertAuthenticated();
-        $this->assertFalse(auth()->user()->is_admin);
+        $this->assertNull(auth()->user()->email_verified_at);
+
+        // Sebelum memasukkan OTP Gmail, /pesan tetap terkunci ke /verifikasi-email
+        $this->get('/pesan')->assertRedirect('/verifikasi-email');
+
+        // Ambil kode 6 digit dari email yang dikirim
+        $capturedCode = null;
+        Mail::assertSent(VerificationOtpMail::class, function (VerificationOtpMail $mail) use (&$capturedCode) {
+            if ($mail->hasTo('fajar@gmail.com') && $mail->purpose === EmailOtp::PURPOSE_REGISTER) {
+                $capturedCode = $mail->code;
+
+                return true;
+            }
+
+            return false;
+        });
+        $this->assertNotNull($capturedCode);
+
+        // Kode salah ditolak
+        $this->post('/verifikasi-email', ['code' => '000000'])->assertSessionHasErrors(['code']);
+
+        // Kode benar membuka akses /pesan dan keranjang tetap utuh
+        $this->post('/verifikasi-email', ['code' => $capturedCode])->assertRedirect('/pesan');
+        $this->assertNotNull(auth()->user()->fresh()->email_verified_at);
         $this->assertSame(2, app(CartService::class)->summary()['total_portions']);
         $this->get('/pesan')->assertOk()->assertSee('Pemesanan Langsung');
+    }
+
+    public function test_forgot_password_verifies_gmail_otp_and_resets_password(): void
+    {
+        Mail::fake();
+
+        $customer = User::query()->create([
+            'name' => 'Dewi Lestari',
+            'email' => 'dewi@gmail.com',
+            'password' => 'sandi-lama-123',
+            'is_admin' => false,
+            'email_verified_at' => now(),
+        ]);
+
+        $this->get('/lupa-sandi')->assertOk()->assertSee('Lupa Kata Sandi');
+
+        $this->post('/lupa-sandi', ['email' => 'dewi@gmail.com'])
+            ->assertRedirect('/reset-sandi');
+
+        $resetCode = null;
+        Mail::assertSent(VerificationOtpMail::class, function (VerificationOtpMail $mail) use (&$resetCode) {
+            if ($mail->hasTo('dewi@gmail.com') && $mail->purpose === EmailOtp::PURPOSE_RESET_PASSWORD) {
+                $resetCode = $mail->code;
+
+                return true;
+            }
+
+            return false;
+        });
+        $this->assertNotNull($resetCode);
+
+        // Kode OTP salah gagal reset
+        $this->post('/reset-sandi', [
+            'email' => 'dewi@gmail.com',
+            'code' => '999999',
+            'password' => 'sandi-baru-456',
+            'password_confirmation' => 'sandi-baru-456',
+        ])->assertSessionHasErrors(['code']);
+
+        // Kode OTP benar berhasil ubah kata sandi & bisa login dengan sandi baru
+        $this->post('/reset-sandi', [
+            'email' => 'dewi@gmail.com',
+            'code' => $resetCode,
+            'password' => 'sandi-baru-456',
+            'password_confirmation' => 'sandi-baru-456',
+        ])->assertRedirect('/masuk');
+
+        $this->assertTrue(Hash::check('sandi-baru-456', $customer->fresh()->password));
     }
 
     public function test_all_four_tables_have_four_seats_capacity(): void
@@ -142,6 +220,7 @@ class Kapau99Test extends TestCase
             'google_id' => 'google-sub-12345',
             'password' => 'secret-random-pass',
             'is_admin' => false,
+            'email_verified_at' => now(),
         ]);
 
         Livewire::actingAs($customer)

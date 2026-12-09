@@ -130,8 +130,15 @@ class CheckoutFlow extends Component
     public function submitOrder(): void
     {
         if (! Auth::check()) {
-            $this->addError('auth', 'Silakan masuk menggunakan akun Google terlebih dahulu sebelum membuat pesanan.');
-            $this->dispatch('notify', message: 'Masuk dengan Google terlebih dahulu untuk memesan.');
+            $this->addError('auth', 'Silakan masuk menggunakan akun Google atau email terlebih dahulu sebelum membuat pesanan.');
+            $this->dispatch('notify', message: 'Masuk terlebih dahulu untuk memesan.');
+
+            return;
+        }
+
+        if (! Auth::user()->is_admin && Auth::user()->email_verified_at === null) {
+            $this->addError('auth', 'Silakan verifikasi kode 6 digit di Gmail Anda terlebih dahulu sebelum membuat pesanan.');
+            $this->dispatch('notify', message: 'Verifikasi email Gmail Anda terlebih dahulu.');
 
             return;
         }

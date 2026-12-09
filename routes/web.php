@@ -9,6 +9,7 @@ use App\Http\Controllers\Admin\SettingController as AdminSettingController;
 use App\Http\Controllers\Admin\TableController as AdminTableController;
 use App\Http\Controllers\Auth\CustomerAuthController;
 use App\Http\Controllers\Auth\GoogleAuthController;
+use App\Http\Controllers\Auth\PasswordResetOtpController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\PageController;
 use Illuminate\Support\Facades\Route;
@@ -18,16 +19,29 @@ Route::get('/', [HomeController::class, 'index'])->name('home');
 Route::get('/menu', [PageController::class, 'menu'])->name('menu.index');
 Route::get('/reservasi', [PageController::class, 'reservation'])->name('reservation.index');
 
-// Halaman Pesan wajib masuk terlebih dahulu (otomatis diarahkan ke /masuk)
-Route::get('/pesan', [PageController::class, 'order'])->middleware('auth')->name('order.index');
+// Halaman Pesan wajib masuk & verifikasi Gmail terlebih dahulu
+Route::get('/pesan', [PageController::class, 'order'])->middleware(['auth', 'verified.otp'])->name('order.index');
 
-// Autentikasi Pelanggan (Halaman Masuk / Daftar + Google OAuth 2.0)
+// Autentikasi Pelanggan (Masuk / Daftar + Verifikasi 2 Langkah Gmail + Lupa Kata Sandi + Google OAuth)
 Route::get('/masuk', [CustomerAuthController::class, 'show'])->name('customer.login');
 Route::post('/masuk', [CustomerAuthController::class, 'login'])->name('customer.login.submit');
 Route::post('/daftar', [CustomerAuthController::class, 'register'])->name('customer.register');
+
+Route::middleware('auth')->group(function (): void {
+    Route::get('/verifikasi-email', [CustomerAuthController::class, 'showVerify'])->name('customer.verify.show');
+    Route::post('/verifikasi-email', [CustomerAuthController::class, 'verifyCode'])->name('customer.verify.submit');
+    Route::post('/verifikasi-email/kirim-ulang', [CustomerAuthController::class, 'resendCode'])->name('customer.verify.resend');
+    Route::post('/logout', [GoogleAuthController::class, 'logout'])->name('customer.logout');
+});
+
+Route::get('/lupa-sandi', [PasswordResetOtpController::class, 'showForgotForm'])->name('password.forgot');
+Route::post('/lupa-sandi', [PasswordResetOtpController::class, 'sendResetCode'])->name('password.send-otp');
+Route::post('/lupa-sandi/kirim-ulang', [PasswordResetOtpController::class, 'resendResetCode'])->name('password.resend-otp');
+Route::get('/reset-sandi', [PasswordResetOtpController::class, 'showResetForm'])->name('password.reset.form');
+Route::post('/reset-sandi', [PasswordResetOtpController::class, 'resetPassword'])->name('password.reset.submit');
+
 Route::get('/auth/google', [GoogleAuthController::class, 'redirect'])->name('auth.google.redirect');
 Route::get('/auth/google/callback', [GoogleAuthController::class, 'callback'])->name('auth.google.callback');
-Route::post('/logout', [GoogleAuthController::class, 'logout'])->middleware('auth')->name('customer.logout');
 
 // Panel Admin
 Route::prefix('admin')->name('admin.')->group(function (): void {
