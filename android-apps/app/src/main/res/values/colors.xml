@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="k99_bg">#FAF7F2</color>
+    <color name="k99_surface">#FFFFFF</color>
+    <color name="k99_nav_bg">#FAF7F2</color>
+    <color name="k99_nav_active">#6E1F1F</color>
+    <color name="k99_nav_inactive">#7A6B5D</color>
+    <color name="k99_nav_indicator">#F0E4D2</color>
+    <color name="k99_divider">#DDD4C6</color>
+    <color name="k99_accent">#B8955A</color>
+    <color name="k99_primary">#6E1F1F</color>
+    <color name="k99_text_primary">#2B2118</color>
+    <color name="k99_text_muted">#7A6B5D</color>
+    <color name="k99_status_bar">#FAF7F2</color>
+</resources>

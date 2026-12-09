@@ -1,0 +1,45 @@
+{
+  "name": "KAPAU 99 — Rumah Makan Nagari Kapau",
+  "short_name": "KAPAU 99",
+  "description": "Pesan masakan Nagari Kapau autentik, reservasi meja 4 kursi, dan pantau pesanan secara langsung.",
+  "start_url": "/menu",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#FAF7F2",
+  "theme_color": "#6E1F1F",
+  "lang": "id",
+  "categories": ["food", "lifestyle"],
+  "icons": [
+    {
+      "src": "/icons/kapau99-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/kapau99-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/kapau99-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Pesan Menu",
+      "url": "/menu",
+      "icons": [{ "src": "/icons/kapau99-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "Reservasi Meja",
+      "url": "/reservasi",
+      "icons": [{ "src": "/icons/kapau99-192.png", "sizes": "192x192" }]
+    }
+  ]
+}

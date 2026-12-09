@@ -15,6 +15,7 @@
                     <li><a href="{{ route('menu.index') }}" class="hover:text-gading transition-colors">Daftar Menu</a></li>
                     <li><a href="{{ route('order.index') }}" class="hover:text-gading transition-colors">Pesan</a></li>
                     <li><a href="{{ route('reservation.index') }}" class="hover:text-gading transition-colors">Reservasi Meja</a></li>
+                    <li><a href="{{ route('apps.index') }}" class="hover:text-gading transition-colors">Unduh Aplikasi (.APK)</a></li>
                 </ul>
             </div>
 

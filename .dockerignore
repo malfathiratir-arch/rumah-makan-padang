@@ -18,3 +18,4 @@ phpunit.xml
 *.log
 .DS_Store
 Thumbs.db
+android-apps

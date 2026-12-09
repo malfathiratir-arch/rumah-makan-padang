@@ -24,6 +24,9 @@
             <a href="{{ route('admin.reservations.index') }}" class="px-4 py-2.5 rounded-xl bg-transparent hover:bg-white/8 border border-white/15 text-gading/85 text-xs font-medium transition-colors">
                 Atur Meja
             </a>
+            <a x-show="!isNativeAdminApp" href="{{ route('apps.index') }}" class="px-4 py-2.5 rounded-xl bg-white/8 hover:bg-white/14 border border-[#C6A266]/45 text-[#DEC08A] text-xs font-semibold transition-colors">
+                Unduh APK Admin
+            </a>
         </div>
     </section>
 

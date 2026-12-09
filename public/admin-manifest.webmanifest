@@ -1,0 +1,50 @@
+{
+  "name": "KAPAU 99 Admin — Executive Suite",
+  "short_name": "KAPAU 99 Admin",
+  "description": "Aplikasi Pengelola & Dapur KAPAU 99 lengkap: omzet, notifikasi pesanan masuk real-time, kelola menu, dan monitor meja.",
+  "start_url": "/admin",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#18130F",
+  "theme_color": "#18130F",
+  "lang": "id",
+  "categories": ["business", "productivity"],
+  "icons": [
+    {
+      "src": "/icons/kapau99-admin-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/kapau99-admin-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/kapau99-admin-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Pesanan Baru",
+      "url": "/admin/orders?status=new",
+      "icons": [{ "src": "/icons/kapau99-admin-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "Kelola Menu",
+      "url": "/admin/menu",
+      "icons": [{ "src": "/icons/kapau99-admin-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "Reservasi & Meja",
+      "url": "/admin/reservations",
+      "icons": [{ "src": "/icons/kapau99-admin-192.png", "sizes": "192x192" }]
+    }
+  ]
+}

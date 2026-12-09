@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.Kapau99" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="colorPrimary">@color/k99_primary</item>
+        <item name="colorSecondary">@color/k99_accent</item>
+        <item name="android:windowBackground">@color/k99_bg</item>
+        <item name="android:statusBarColor">@color/k99_status_bar</item>
+        <item name="android:navigationBarColor">@color/k99_nav_bg</item>
+    </style>
+
+    <style name="KapauBottomNavIndicator" parent="Widget.Material3.BottomNavigationView.ActiveIndicator">
+        <item name="android:color">@color/k99_nav_indicator</item>
+    </style>
+</resources>

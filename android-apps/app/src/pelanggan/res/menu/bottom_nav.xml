@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+    <item
+        android:id="@+id/nav_tab_1"
+        android:icon="@drawable/ic_nav_home"
+        android:title="Beranda" />
+    <item
+        android:id="@+id/nav_tab_2"
+        android:icon="@drawable/ic_nav_menu"
+        android:title="Menu" />
+    <item
+        android:id="@+id/nav_tab_3"
+        android:icon="@drawable/ic_nav_order"
+        android:title="Pesan" />
+    <item
+        android:id="@+id/nav_tab_4"
+        android:icon="@drawable/ic_nav_table"
+        android:title="Reservasi" />
+    <item
+        android:id="@+id/nav_tab_5"
+        android:icon="@drawable/ic_nav_user"
+        android:title="Akun" />
+</menu>

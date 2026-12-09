@@ -3,10 +3,12 @@
 use App\Http\Controllers\Admin\AuthController as AdminAuthController;
 use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
 use App\Http\Controllers\Admin\MenuController as AdminMenuController;
+use App\Http\Controllers\Admin\NotificationController as AdminNotificationController;
 use App\Http\Controllers\Admin\OrderController as AdminOrderController;
 use App\Http\Controllers\Admin\ReservationController as AdminReservationController;
 use App\Http\Controllers\Admin\SettingController as AdminSettingController;
 use App\Http\Controllers\Admin\TableController as AdminTableController;
+use App\Http\Controllers\AppDownloadController;
 use App\Http\Controllers\Auth\CustomerAuthController;
 use App\Http\Controllers\Auth\GoogleAuthController;
 use App\Http\Controllers\Auth\PasswordResetOtpController;
@@ -18,6 +20,14 @@ use Illuminate\Support\Facades\Route;
 Route::get('/', [HomeController::class, 'index'])->name('home');
 Route::get('/menu', [PageController::class, 'menu'])->name('menu.index');
 Route::get('/reservasi', [PageController::class, 'reservation'])->name('reservation.index');
+Route::get('/aplikasi', [AppDownloadController::class, 'index'])->name('apps.index');
+Route::get('/unduh/apk/{variant}', [AppDownloadController::class, 'download'])
+    ->whereIn('variant', ['pelanggan', 'admin'])
+    ->name('apps.download');
+
+// Endpoint Notifikasi Aplikasi Android & PWA (Realtime Polling)
+Route::get('/api/admin-alerts/poll', [AdminNotificationController::class, 'pollWithToken'])->name('api.admin.alerts.poll');
+Route::get('/api/customer-orders/poll', [AdminNotificationController::class, 'customerOrdersPoll'])->middleware('auth')->name('api.customer.orders.poll');
 
 // Halaman Pesan wajib masuk & verifikasi Gmail terlebih dahulu
 Route::get('/pesan', [PageController::class, 'order'])->middleware(['auth', 'verified.otp'])->name('order.index');
@@ -43,6 +53,7 @@ Route::post('/reset-sandi', [PasswordResetOtpController::class, 'resetPassword']
 
 Route::get('/auth/google', [GoogleAuthController::class, 'redirect'])->name('auth.google.redirect');
 Route::get('/auth/google/callback', [GoogleAuthController::class, 'callback'])->name('auth.google.callback');
+Route::get('/auth/app-exchange', [GoogleAuthController::class, 'appExchange'])->name('auth.google.app-exchange');
 
 // Panel Admin
 Route::prefix('admin')->name('admin.')->group(function (): void {
@@ -53,6 +64,7 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
         Route::post('/logout', [AdminAuthController::class, 'logout'])->name('logout');
 
         Route::get('/', [AdminDashboardController::class, 'index'])->name('dashboard');
+        Route::get('/api/notifications', [AdminNotificationController::class, 'feed'])->name('api.notifications');
 
         // Kelola Menu
         Route::get('/menu', [AdminMenuController::class, 'index'])->name('menu.index');

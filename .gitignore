@@ -26,3 +26,9 @@ _ide_helper.php
 Homestead.json
 Homestead.yaml
 Thumbs.db
+/android-apps/.gradle
+/android-apps/local.properties
+/android-apps/keystore
+/android-apps/build
+/android-apps/app/build
+/android-apps/.idea

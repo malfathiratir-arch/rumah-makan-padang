@@ -7,6 +7,7 @@ use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
@@ -23,6 +24,12 @@ class GoogleAuthController extends Controller
     {
         $intended = $this->sanitizeRedirectPath((string) $request->query('redirect', '/pesan'));
         $request->session()->put('google_auth_intended', $intended);
+
+        if ($request->boolean('app_callback')) {
+            $request->session()->put('google_auth_app_callback', true);
+        } else {
+            $request->session()->forget('google_auth_app_callback');
+        }
 
         if (! self::isConfigured()) {
             return redirect()->route('customer.login', ['redirect' => $intended])->with(
@@ -50,6 +57,7 @@ class GoogleAuthController extends Controller
     public function callback(Request $request): RedirectResponse
     {
         $intended = $this->sanitizeRedirectPath((string) $request->session()->pull('google_auth_intended', '/pesan'));
+        $isAppCallback = (bool) $request->session()->pull('google_auth_app_callback', false);
         $expectedState = (string) $request->session()->pull('google_oauth_state', '');
 
         if ($request->filled('error')) {
@@ -137,12 +145,50 @@ class GoogleAuthController extends Controller
             Auth::login($user, true);
             $request->session()->regenerate();
 
+            if ($isAppCallback) {
+                $handoffToken = Str::random(64);
+                Cache::put('kapau99_app_oauth:'.$handoffToken, [
+                    'user_id' => $user->id,
+                    'intended' => $intended,
+                ], now()->addMinutes(2));
+
+                return redirect()->away('kapau99://auth/callback?token='.urlencode($handoffToken));
+            }
+
             return redirect($intended)->with('status', 'Berhasil masuk sebagai '.$user->name.'.');
         } catch (\Throwable $e) {
             Log::error('Google OAuth exception: '.$e->getMessage());
 
             return redirect($intended)->with('auth_error', 'Terjadi kendala koneksi ke Google. Silakan coba sesaat lagi.');
         }
+    }
+
+    public function appExchange(Request $request): RedirectResponse
+    {
+        $token = trim((string) $request->query('token', ''));
+
+        if ($token === '' || strlen($token) < 32) {
+            return redirect()->route('customer.login')->with('auth_error', 'Tautan masuk aplikasi tidak valid atau sudah kedaluwarsa.');
+        }
+
+        $payload = Cache::pull('kapau99_app_oauth:'.$token);
+
+        if (! is_array($payload) || empty($payload['user_id'])) {
+            return redirect()->route('customer.login')->with('auth_error', 'Sesi masuk Google di aplikasi sudah kedaluwarsa. Silakan coba masuk kembali.');
+        }
+
+        $user = User::query()->find((int) $payload['user_id']);
+
+        if (! $user) {
+            return redirect()->route('customer.login')->with('auth_error', 'Akun tidak ditemukan.');
+        }
+
+        Auth::login($user, true);
+        $request->session()->regenerate();
+
+        $intended = $this->sanitizeRedirectPath((string) ($payload['intended'] ?? '/pesan'));
+
+        return redirect($intended)->with('status', 'Berhasil masuk di aplikasi sebagai '.$user->name.'.');
     }
 
     public function logout(Request $request): RedirectResponse

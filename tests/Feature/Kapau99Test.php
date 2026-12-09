@@ -441,4 +441,99 @@ class Kapau99Test extends TestCase
         $this->actingAs($admin)->get('/admin/reservations')->assertOk()->assertSee('M-01');
         $this->actingAs($admin)->get('/admin/settings')->assertOk()->assertSee('Batas Minimum Pesanan Besar');
     }
+
+    public function test_admin_realtime_notification_feed_and_token_polling(): void
+    {
+        $this->getJson('/admin/api/notifications')->assertUnauthorized();
+        $this->getJson('/api/admin-alerts/poll?token=invalid-short')->assertUnauthorized();
+
+        $admin = User::query()->where('email', 'admin@kapau99.test')->firstOrFail();
+
+        // 1. Admin membuka feed notifikasi -> otomatis mendapat persistent device_token
+        $initial = $this->actingAs($admin)
+            ->getJson('/admin/api/notifications')
+            ->assertOk()
+            ->assertJsonPath('ok', true)
+            ->json();
+
+        $this->assertNotEmpty($initial['device_token']);
+        $baselineOrderId = (int) $initial['latest_order_id'];
+
+        // 2. Pelanggan membuat pesanan baru
+        $rendang = MenuItem::query()->where('slug', 'rendang-daging-kapau')->firstOrFail();
+        app(CartService::class)->add($rendang->id, 3);
+        $order = app(OrderService::class)->createFromCart([
+            'order_type' => Order::TYPE_PICKUP,
+            'customer_name' => 'Rizky Pratama',
+            'whatsapp_number' => '085211527903',
+            'pickup_time' => 'Secepatnya',
+        ]);
+
+        // 3. Background Android Service polling dengan device_token menerima pesanan baru tsb
+        $poll = $this->getJson('/api/admin-alerts/poll?token='.$initial['device_token'].'&since_order_id='.$baselineOrderId)
+            ->assertOk()
+            ->assertJsonPath('ok', true)
+            ->assertJsonPath('new_orders_count', 1)
+            ->assertJsonPath('fresh_orders.0.id', $order->id)
+            ->assertJsonPath('fresh_orders.0.customer_name', 'Rizky Pratama')
+            ->json();
+
+        $this->assertSame($order->order_number, $poll['fresh_orders'][0]['order_number']);
+    }
+
+    public function test_google_oauth_app_callback_handoff_and_one_time_exchange(): void
+    {
+        config()->set('services.google.client_id', 'test-client-id');
+        config()->set('services.google.client_secret', 'test-client-secret');
+
+        Http::fake([
+            'https://oauth2.googleapis.com/token' => Http::response([
+                'access_token' => 'fake-access-token',
+                'token_type' => 'Bearer',
+            ], 200),
+            'https://openidconnect.googleapis.com/v1/userinfo' => Http::response([
+                'sub' => 'google-app-554433',
+                'email' => 'hp-pelanggan@gmail.com',
+                'name' => 'Dina Marlina',
+            ], 200),
+        ]);
+
+        $callback = $this->withSession([
+            'google_oauth_state' => 'state-app-123',
+            'google_auth_intended' => '/pesan',
+            'google_auth_app_callback' => true,
+        ])->get('/auth/google/callback?state=state-app-123&code=code-app-999');
+
+        $location = (string) $callback->headers->get('Location');
+        $this->assertStringStartsWith('kapau99://auth/callback?token=', $location);
+
+        parse_str((string) parse_url($location, PHP_URL_QUERY), $query);
+        $this->assertNotEmpty($query['token']);
+
+        // Logout dari sesi browser pertama lalu tukar token sekali pakai di sesi WebView APK
+        auth()->logout();
+        $this->get('/auth/app-exchange?token='.$query['token'])->assertRedirect('/pesan');
+        $this->assertAuthenticated();
+        $this->assertSame('Dina Marlina', auth()->user()->name);
+
+        // Token yang sama tidak boleh bisa dipakai dua kali
+        auth()->logout();
+        $this->get('/auth/app-exchange?token='.$query['token'])->assertRedirect('/masuk');
+        $this->assertGuest();
+    }
+
+    public function test_apps_hub_page_loads_and_serves_apk_when_present(): void
+    {
+        $this->get('/aplikasi')
+            ->assertOk()
+            ->assertSee('KAPAU 99 Admin')
+            ->assertSee('Unduh APK Pelanggan')
+            ->assertSee('Unduh APK Admin');
+
+        $pelanggan = $this->get('/unduh/apk/pelanggan')->assertOk();
+        $this->assertStringContainsString('application/vnd.android.package-archive', (string) $pelanggan->headers->get('Content-Type'));
+
+        $admin = $this->get('/unduh/apk/admin')->assertOk();
+        $this->assertStringContainsString('application/vnd.android.package-archive', (string) $admin->headers->get('Content-Type'));
+    }
 }

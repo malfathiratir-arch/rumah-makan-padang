@@ -32,6 +32,12 @@
                     >
                         Reservasi
                     </a>
+                    <a
+                        href="{{ route('apps.index') }}"
+                        class="text-[11px] uppercase tracking-[0.2em] transition-colors {{ request()->routeIs('apps.*') ? 'text-marun font-medium' : 'text-kopi-muted hover:text-kopi' }}"
+                    >
+                        Aplikasi
+                    </a>
                 </nav>
             </div>
 
@@ -151,6 +157,7 @@
             <a href="{{ route('menu.index') }}" x-on:click="mobileOpen = false" class="block font-serif text-2xl {{ request()->routeIs('menu.*') ? 'text-marun' : 'text-kopi' }}">Daftar Menu</a>
             <a href="{{ route('order.index') }}" x-on:click="mobileOpen = false" class="block font-serif text-2xl {{ request()->routeIs('order.*') ? 'text-marun' : 'text-kopi' }}">Pesan &amp; Ambil</a>
             <a href="{{ route('reservation.index') }}" x-on:click="mobileOpen = false" class="block font-serif text-2xl {{ request()->routeIs('reservation.*') ? 'text-marun' : 'text-kopi' }}">Reservasi Meja</a>
+            <a href="{{ route('apps.index') }}" x-on:click="mobileOpen = false" class="block font-serif text-2xl {{ request()->routeIs('apps.*') ? 'text-marun' : 'text-kopi' }}">Unduh Aplikasi (.APK)</a>
         </nav>
 
         <div class="pt-4 border-t border-garis">
